@@ -1,1675 +1,1923 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>烬月行 Demo</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <main class="shell">
-    <section class="topbar">
-      <div>
-        <p class="eyebrow">架空古风动作闯关 Demo</p>
-        <h1>烬月行</h1>
-      </div>
-      <div class="resources">
-        <span>玄铁 <b id="ironCount">0</b></span>
-        <span>残卷 <b id="scrollCount">0</b></span>
-      </div>
-    </section>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>织女之家</title>
+    <style>
+:root {
+  --paper: #fffdf8;
+  --ink: #302f2c;
+  --muted: #746f67;
+  --line: #e7ddcf;
+  --wood: #b77a4a;
+  --wood-deep: #835032;
+  --green: #5f986c;
+  --blue: #4f86c6;
+  --rose: #d95f78;
+  --shadow: 0 24px 70px rgba(57, 48, 37, 0.14);
+}
 
-    <section class="game-frame">
-      <canvas id="game" width="1120" height="640" aria-label="烬月行游戏画面"></canvas>
+* {
+  box-sizing: border-box;
+}
 
-      <div id="menu" class="panel overlay menu-panel">
-        <div id="introScreen" class="intro-screen">
-          <div class="moon-seal">烬</div>
-          <p class="eyebrow">序章 · 月蚀临城</p>
-          <h2>雨落京华，灯火皆如将熄。</h2>
-          <p class="intro-copy">
-            大胤末年，观星台夜启禁阵。镇魂司密令传至朱雀街，师妹谢无霜失踪，京城魂灯一夜尽赤。
-            少卿沈砚持刀入雨，所救之人未必无辜，所斩之局也未必只在今夜。
-          </p>
-          <div class="intro-lines">
-            <span>一卷密令</span>
-            <span>三处线索</span>
-            <span>一场烬月终局</span>
-          </div>
-          <button id="enterChapters" type="button">入卷</button>
-        </div>
+html,
+body {
+  min-height: 100%;
+}
 
-        <div id="chapterScreen" class="chapter-screen hidden">
-        <div class="title-block">
-          <p class="eyebrow">大胤末年，月蚀临城</p>
-          <h2>孤刃入长夜，救人，也斩局。</h2>
-          <p>镇魂司少卿沈砚奉密令入京，追查师妹失踪与禁术“烬月阵”。每一章都是一场行动，通关表现越好，获得资源越多，下一关越稳。</p>
-        </div>
-        <div id="chapterList" class="chapter-list"></div>
-        </div>
-      </div>
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 12% 12%, rgba(217, 95, 120, 0.13), transparent 25rem),
+    radial-gradient(circle at 88% 16%, rgba(79, 134, 198, 0.13), transparent 26rem),
+    radial-gradient(circle at 80% 86%, rgba(95, 152, 108, 0.17), transparent 24rem),
+    linear-gradient(135deg, #fbf4ea, #f8fbf5 54%, #f8f2ff);
+}
 
-      <div id="dialogue" class="dialogue hidden">
-        <div class="portrait" id="speakerMark">砚</div>
-        <div>
-          <p id="speaker" class="speaker">沈砚</p>
-          <p id="line" class="line"></p>
-        </div>
-        <button id="nextLine" type="button">继续</button>
-      </div>
+button {
+  font: inherit;
+}
 
-      <div id="result" class="panel overlay hidden">
-        <p class="eyebrow">关卡结算</p>
-        <h2 id="resultTitle">章回完成</h2>
-        <div id="stars" class="stars"></div>
-        <div id="resultStats" class="result-grid"></div>
-        <div class="actions">
-          <button id="upgradeBtn" type="button">修习心法</button>
-          <button id="retryBtn" type="button">重闯本章</button>
-          <button id="nextLevelBtn" type="button">下一章</button>
-        </div>
-      </div>
+.shop-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 22px;
+  min-height: 100vh;
+  padding: 24px;
+}
 
-      <div id="upgrade" class="panel overlay hidden">
-        <p class="eyebrow">镇魂司秘库</p>
-        <h2>修习心法</h2>
-        <div id="upgradeList" class="upgrade-list"></div>
-        <div class="actions">
-          <button id="backToChapters" type="button">返回章回</button>
-        </div>
-      </div>
-    </section>
+.shop-floor,
+.ticket-panel {
+  border: 1px solid rgba(112, 88, 61, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.86);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+}
 
-    <section class="hud">
-      <div>
-        <strong>操作</strong>
-        <span>WASD 移动</span>
-        <span>鼠标左键 出剑</span>
-        <span>Space 踏雪</span>
-        <span>Q 破云斩</span>
-        <span>E 惊雷诀</span>
-        <span>F 交互</span>
-      </div>
-      <div id="objective">选择章回开始</div>
-    </section>
-  </main>
+.shop-floor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
 
-  <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
 
-const ui = {
-  menu: document.getElementById("menu"),
-  introScreen: document.getElementById("introScreen"),
-  chapterScreen: document.getElementById("chapterScreen"),
-  enterChapters: document.getElementById("enterChapters"),
-  chapterList: document.getElementById("chapterList"),
-  dialogue: document.getElementById("dialogue"),
-  speaker: document.getElementById("speaker"),
-  speakerMark: document.getElementById("speakerMark"),
-  line: document.getElementById("line"),
-  nextLine: document.getElementById("nextLine"),
-  result: document.getElementById("result"),
-  resultTitle: document.getElementById("resultTitle"),
-  stars: document.getElementById("stars"),
-  resultStats: document.getElementById("resultStats"),
-  retryBtn: document.getElementById("retryBtn"),
-  nextLevelBtn: document.getElementById("nextLevelBtn"),
-  upgradeBtn: document.getElementById("upgradeBtn"),
-  upgrade: document.getElementById("upgrade"),
-  upgradeList: document.getElementById("upgradeList"),
-  backToChapters: document.getElementById("backToChapters"),
-  objective: document.getElementById("objective"),
-  ironCount: document.getElementById("ironCount"),
-  scrollCount: document.getElementById("scrollCount")
-};
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
-const saveKey = "embersMoonDemo";
-const baseState = {
-  iron: 0,
-  scrolls: 0,
-  unlocked: 0,
-  bestStars: [0, 0, 0],
-  upgrades: { hp: 0, atk: 0, art: 0 }
-};
-let meta = loadState();
+.brand-ball {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(ellipse at 50% 54%, rgba(255, 255, 255, 0.42) 0 5px, transparent 7px 14px),
+    conic-gradient(from 30deg, #d95f78, #d99a39, #6aa56f, #4f86c6, #8a6bc1, #d95f78);
+  box-shadow: inset -9px -10px 0 rgba(71, 47, 30, 0.08);
+}
 
-const chapters = [
-  {
-    name: "第一章 朱雀街夜雨",
-    desc: "沈砚入京，救下被影卫围困的线人，第一次听见师妹谢无霜的名字。",
-    objective: "救出线人阿照",
-    map: "street",
-    timeGoal: 120,
-    hpGoal: 60,
-    hitGoal: 99,
-    skillGoal: 99,
-    reward: [[100, 0], [160, 1], [240, 2]],
-    intro: [
-      ["沈砚", "镇魂司密令：朱雀街有活口，知晓烬月阵去向。"],
-      ["阿照", "大人，别让他们把我拖回观星台……谢姑娘还活着。"],
-      ["沈砚", "拔刀。今夜的雨，洗不干净他们的血债。"]
-    ],
-    outro: [
-      ["阿照", "谢无霜被带去了长明桥。她留下四字：月升勿归。"],
-      ["沈砚", "她从不说废话。长明桥下，必有入口。"]
-    ],
-    pickups: [{ x: 840, y: 170, taken: false }],
-    objects: [{ type: "hostage", x: 930, y: 470, r: 24, done: false }],
-    enemies: [
-      ["blade", 230, 210], ["blade", 320, 310], ["blade", 410, 190],
-      ["blade", 730, 400], ["blade", 840, 390], ["blade", 875, 500]
-    ]
-  },
-  {
-    name: "第二章 长明桥断",
-    desc: "禁军封桥，三座镇魂灯压住水脉。斩灯破阵，才能入城下暗河。",
-    objective: "斩破三座镇魂灯",
-    map: "bridge",
-    timeGoal: 150,
-    hpGoal: 50,
-    hitGoal: 99,
-    skillGoal: 4,
-    reward: [[120, 0], [190, 1], [280, 2]],
-    intro: [
-      ["谢无霜", "沈砚，若你至长明桥，莫信禁军旗号。"],
-      ["沈砚", "这声音是留音符。她早知我会来。"],
-      ["神策弩手", "奉相国令，擅近桥者，杀。"]
-    ],
-    outro: [
-      ["沈砚", "灯芯里藏的是活人魂息……相国在养阵。"],
-      ["谢无霜", "下一处，旧皇陵。别迟。"],
-    ],
-    pickups: [{ x: 180, y: 500, taken: false }, { x: 940, y: 120, taken: false }],
-    objects: [
-      { type: "ward", x: 270, y: 160, hp: 60, done: false },
-      { type: "ward", x: 620, y: 470, hp: 60, done: false },
-      { type: "ward", x: 910, y: 260, hp: 60, done: false }
-    ],
-    enemies: [
-      ["blade", 260, 250], ["blade", 350, 175],
-      ["archer", 575, 360], ["blade", 650, 405],
-      ["archer", 870, 185], ["archer", 980, 300], ["bomber", 820, 360]
-    ]
-  },
-  {
-    name: "第三章 皇陵月蚀",
-    desc: "地宫门开，玄甲统领守在阵眼前。谢无霜的最后一句话却是：不要破阵。",
-    objective: "击败玄甲统领",
-    map: "tomb",
-    timeGoal: 170,
-    hpGoal: 50,
-    hitGoal: 8,
-    skillGoal: 99,
-    reward: [[160, 1], [240, 2], [340, 3]],
-    intro: [
-      ["沈砚", "旧皇陵下有军阵声。相国到底藏了多少死士。"],
-      ["玄甲统领", "镇魂司沈砚，奉命镇杀。"],
-      ["谢无霜", "沈砚，若见阵眼，先找我。不要破阵。"]
-    ],
-    outro: [
-      ["玄甲统领", "你以为她是人质？她是烬月阵的钥匙。"],
-      ["谢无霜", "沈砚，来观星台。终局在那里。"],
-      ["沈砚", "等我。谁执棋，我便斩谁。"]
-    ],
-    pickups: [{ x: 140, y: 150, taken: false }, { x: 980, y: 510, taken: false }],
-    hazards: [
-      { x: 430, y: 130, w: 300, h: 34, phase: 0 },
-      { x: 250, y: 420, w: 360, h: 34, phase: 1.5 }
-    ],
-    objects: [],
-    enemies: [
-      ["blade", 260, 250], ["bomber", 340, 315], ["bomber", 390, 255],
-      ["archer", 730, 225], ["archer", 815, 415], ["blade", 700, 475],
-      ["boss", 910, 320]
-    ]
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.35rem, 2vw, 2rem);
+  line-height: 1.05;
+}
+
+.brand p,
+.section-head p,
+.ticket-panel p,
+.score-strip span {
+  color: var(--muted);
+}
+
+.brand p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+.score-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(76px, 1fr));
+  gap: 10px;
+  width: min(390px, 48%);
+}
+
+.score-strip div {
+  min-height: 54px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.66);
+}
+
+.score-strip span {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.score-strip strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.22rem;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+
+.shelf-panel,
+.sorting-panel {
+  min-width: 0;
+  padding: 18px;
+}
+
+.shelf-panel {
+  border-right: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, rgba(131, 80, 50, 0.08), transparent 16px),
+    rgba(255, 248, 238, 0.64);
+}
+
+.section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.section-head.compact {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.section-head.compact button {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #8a6bc1, #4f86c6);
+  cursor: pointer;
+}
+
+.section-head h2,
+.ticket-panel h2 {
+  font-size: 1.18rem;
+}
+
+.section-head p {
+  max-width: 260px;
+  font-size: 0.86rem;
+  text-align: right;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background:
+    linear-gradient(var(--wood), var(--wood)) left 33% / 100% 10px no-repeat,
+    linear-gradient(var(--wood), var(--wood)) left 68% / 100% 10px no-repeat,
+    linear-gradient(90deg, #c98d5a, #a76b40);
+  box-shadow: inset 0 -10px 0 rgba(86, 50, 30, 0.16);
+}
+
+.bundle-card {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-height: 156px;
+  padding: 12px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  color: var(--ink);
+  background: rgba(255, 252, 247, 0.86);
+  box-shadow: 0 12px 22px rgba(78, 48, 28, 0.13);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.bundle-card:hover {
+  transform: translateY(-2px);
+}
+
+.bundle-card.selected {
+  border-color: #5f986c;
+  box-shadow: 0 0 0 4px rgba(95, 152, 108, 0.18), 0 12px 22px rgba(78, 48, 28, 0.13);
+}
+
+.bundle-ball {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.48), transparent 24%),
+    repeating-radial-gradient(ellipse at 52% 54%, rgba(255, 255, 255, 0.34) 0 4px, transparent 7px 13px),
+    conic-gradient(from 20deg, var(--bundle));
+  box-shadow: inset -10px -10px 0 rgba(48, 39, 29, 0.08), 0 12px 18px rgba(74, 46, 29, 0.16);
+}
+
+.bundle-ball i {
+  position: absolute;
+  inset: 15px;
+  border: 3px solid rgba(255, 255, 255, 0.46);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(28deg);
+}
+
+.bundle-ball i:nth-child(2) {
+  inset: 24px 10px 20px 18px;
+  transform: rotate(94deg);
+}
+
+.bundle-ball i:nth-child(3) {
+  inset: 18px 22px 16px 12px;
+  transform: rotate(150deg);
+}
+
+.bundle-name {
+  font-weight: 800;
+}
+
+.bundle-note {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.shop-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.shop-actions button,
+.ticket-panel button {
+  height: 42px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #376d4e, #4f86c6);
+  box-shadow: 0 10px 24px rgba(55, 109, 78, 0.18);
+  cursor: pointer;
+}
+
+.shop-actions button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+#clearButton {
+  color: var(--ink);
+  background: #efe5d7;
+  box-shadow: none;
+}
+
+.sorting-panel {
+  display: grid;
+  grid-template-rows: auto minmax(360px, 1fr) auto;
+  gap: 14px;
+}
+
+.workbench {
+  position: relative;
+  min-height: 390px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background:
+    linear-gradient(rgba(117, 87, 54, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(117, 87, 54, 0.045) 1px, transparent 1px),
+    #fffdf8;
+  background-size: 38px 38px;
+}
+
+.thread-line {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.thread-path {
+  filter: drop-shadow(0 7px 8px rgba(65, 45, 30, 0.16));
+  stroke-dasharray: 5 8;
+  stroke-dashoffset: 2;
+}
+
+.thread-path.attached {
+  stroke-dasharray: 0;
+}
+
+.mixed-tangle {
+  position: absolute;
+  z-index: 3;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.56), transparent 24%),
+    repeating-radial-gradient(ellipse at 50% 54%, rgba(255, 255, 255, 0.38) 0 4px, transparent 7px 13px),
+    repeating-conic-gradient(from 10deg, rgba(255,255,255,0.22) 0deg 5deg, transparent 7deg 15deg),
+    conic-gradient(from 20deg, var(--tangle));
+  box-shadow: inset -20px -22px 0 rgba(58, 45, 35, 0.07), 0 24px 38px rgba(75, 50, 32, 0.15);
+  transform: translate(-50%, -50%) scale(var(--tangle-scale, 1));
+  transition: transform 260ms ease;
+}
+
+.mixed-tangle::before,
+.mixed-tangle::after {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.mixed-tangle::before {
+  background:
+    radial-gradient(circle at 10% 38%, rgba(255,255,255,0.62) 0 1px, transparent 3px),
+    radial-gradient(circle at 88% 32%, rgba(255,255,255,0.5) 0 1px, transparent 3px),
+    radial-gradient(circle at 70% 88%, rgba(255,255,255,0.52) 0 1px, transparent 3px),
+    radial-gradient(circle at 22% 78%, rgba(255,255,255,0.46) 0 1px, transparent 3px);
+  filter: blur(0.35px);
+}
+
+.mixed-tangle::after {
+  border: 13px solid rgba(255, 255, 255, 0.2);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  transform: rotate(28deg) scaleX(0.9);
+}
+
+.mixed-tangle span {
+  position: absolute;
+  inset: var(--inset);
+  border: 4px solid rgba(255, 255, 255, 0.38);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(var(--rot));
+}
+
+.mixed-tangle span:nth-child(2) {
+  inset: 38px 20px 34px 28px;
+  transform: rotate(82deg);
+}
+
+.mixed-tangle span:nth-child(3) {
+  inset: 28px 44px 30px 20px;
+  transform: rotate(136deg);
+}
+
+.mixed-tangle span:nth-child(4) {
+  inset: 48px 34px 22px 18px;
+  transform: rotate(198deg);
+}
+
+.mixed-tangle span:nth-child(5) {
+  inset: 18px 30px 46px 36px;
+  transform: rotate(260deg);
+}
+
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.empty-ball {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(ellipse at 48% 54%, rgba(255, 255, 255, 0.42) 0 5px, transparent 8px 14px),
+    conic-gradient(from 0deg, #d95f78, #d99a39, #6aa56f, #4f86c6, #8a6bc1, #d95f78);
+  opacity: 0.46;
+}
+
+.yarn-piece {
+  position: absolute;
+  z-index: 6;
+  width: 68px;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  transform: rotate(var(--turn));
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.yarn-piece.hidden-end {
+  opacity: 0;
+  transform: rotate(var(--turn)) scale(0.55);
+  pointer-events: none;
+}
+
+.yarn-piece.revealed {
+  animation: end-pop 260ms ease;
+}
+
+.yarn-piece span {
+  position: absolute;
+  left: 4px;
+  top: 17px;
+  width: 56px;
+  height: 10px;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.45) 0 4px, transparent 5px 9px),
+    linear-gradient(90deg, var(--yarn-soft), var(--yarn), var(--yarn-soft));
+  box-shadow: 0 10px 18px rgba(64, 43, 31, 0.14);
+}
+
+.yarn-piece i {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 36px;
+  height: 26px;
+  border: 3px solid var(--yarn);
+  border-left-color: var(--yarn-soft);
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-20deg);
+}
+
+.yarn-piece b {
+  position: absolute;
+  right: 1px;
+  top: 18px;
+  width: 18px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--yarn);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.32);
+}
+
+.yarn-piece.dragging {
+  z-index: 20;
+  cursor: grabbing;
+  filter: drop-shadow(0 16px 20px rgba(48, 38, 28, 0.2));
+  transform: rotate(var(--turn)) scale(1.08);
+}
+
+.yarn-piece.drawn-out span {
+  width: 66px;
+}
+
+.yarn-piece.wrong {
+  animation: shake 220ms ease;
+}
+
+.yarn-piece.attached {
+  pointer-events: none;
+}
+
+.bins {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.bin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  padding: 16px 8px 28px;
+  border: 2px solid color-mix(in srgb, var(--bin) 30%, #ffffff);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.76), var(--bin-soft)),
+    #fff;
+  box-shadow: inset 0 -16px 0 rgba(74, 50, 34, 0.06);
+  touch-action: none;
+}
+
+.bin.target {
+  border-color: var(--bin);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bin) 18%, transparent), inset 0 -16px 0 rgba(74, 50, 34, 0.06);
+}
+
+.bin.wrong-hover {
+  border-color: #d85c4c;
+  box-shadow: 0 0 0 4px rgba(216, 92, 76, 0.16), inset 0 -16px 0 rgba(74, 50, 34, 0.06);
+}
+
+.container-rim,
+.wind-guide {
+  display: none;
+}
+
+.post-base {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 28px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bin) 34%, #ffffff);
+  box-shadow: inset 0 -4px 0 rgba(70, 45, 32, 0.08);
+}
+
+.post-stick {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 18px;
+  height: 94px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dfc4a7, #9d6b48 48%, #e8d2b9);
+  box-shadow: inset -4px 0 0 rgba(70, 45, 32, 0.12);
+  transform: translateX(-50%);
+}
+
+.post-yarn {
+  position: relative;
+  z-index: 1;
+  width: var(--post-width, 30px);
+  height: var(--post-height, 46px);
+  border-radius: 50%;
+  opacity: var(--post-opacity, 0.26);
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.62), transparent 24%),
+    repeating-linear-gradient(calc(82deg + var(--spin, 0deg)), rgba(255,255,255,0.42) 0 5px, transparent 6px 12px),
+    conic-gradient(from var(--spin, 0deg), var(--bin-soft), var(--bin), var(--bin-soft), var(--bin));
+  box-shadow: inset -9px -10px 0 rgba(48, 39, 29, 0.07), 0 12px 18px rgba(74, 46, 29, 0.12);
+  transition: width 120ms ease, height 120ms ease, opacity 120ms ease, transform 120ms ease;
+}
+
+.post-yarn i {
+  position: absolute;
+  inset: 18%;
+  border: 3px solid rgba(255,255,255,0.5);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(24deg);
+}
+
+.post-yarn i:nth-child(2) {
+  inset: 24% 13% 20% 18%;
+  transform: rotate(92deg);
+}
+
+.post-yarn i:nth-child(3) {
+  inset: 17% 22% 18% 12%;
+  transform: rotate(148deg);
+}
+
+.bin.auto-winding {
+  border-color: var(--bin);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--bin) 16%, transparent), inset 0 -16px 0 rgba(74, 50, 34, 0.06);
+}
+
+.bin.auto-winding .post-yarn {
+  animation: post-wind 280ms linear infinite;
+}
+
+.bin.complete .post-yarn {
+  animation: soft-pop 320ms ease;
+}
+
+.bin strong {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.bin small {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--bin);
+  text-align: center;
+  line-height: 22px;
+}
+
+.ticket-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 22px;
+}
+
+.ticket-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #d9cdbc;
+}
+
+.ticket-row.total {
+  align-items: baseline;
+  border-bottom: 0;
+}
+
+.ticket-row.total strong {
+  color: var(--rose);
+  font-size: 1.8rem;
+}
+
+.meter {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eaded2;
+}
+
+.meter div {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d95f78, #d99a39, #6aa56f);
+  transition: width 240ms ease;
+}
+
+.picked-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.picked-list span {
+  padding: 6px 9px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: #f2e7d9;
+  font-size: 0.85rem;
+}
+
+#nextRoundButton {
+  margin-top: auto;
+}
+
+.craft-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.inventory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 32px;
+}
+
+.inventory-list span {
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--chip, #cfc3b5) 34%, #ffffff);
+  border-radius: 999px;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--chip-soft, #f2e7d9), rgba(255, 255, 255, 0.72));
+  font-size: 0.8rem;
+}
+
+.orders-list {
+  display: grid;
+  gap: 10px;
+}
+
+.order-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e5dacb;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.order-card.ready {
+  border-color: rgba(95, 152, 108, 0.42);
+  box-shadow: inset 4px 0 0 rgba(95, 152, 108, 0.72);
+}
+
+.order-card strong,
+.order-card small {
+  display: block;
+}
+
+.order-card strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.order-card small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.order-needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.order-needs span {
+  padding: 4px 7px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: #f3e8db;
+  font-size: 0.76rem;
+}
+
+.order-needs span.enough {
+  color: #2f764f;
+  background: color-mix(in srgb, var(--need) 18%, #ffffff);
+}
+
+.order-card button {
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #5f986c, #4f86c6);
+  cursor: pointer;
+}
+
+.order-card button:disabled {
+  color: #8b8175;
+  background: #e7ddd0;
+  cursor: not-allowed;
+}
+
+.mini-product,
+.product-art {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.34) 0 4px, transparent 5px 10px),
+    linear-gradient(135deg, #d95f78, #4f86c6);
+  box-shadow: inset -7px -8px 0 rgba(60, 42, 32, 0.08), 0 12px 20px rgba(74, 46, 29, 0.14);
+}
+
+.mini-product::before,
+.mini-product::after,
+.product-art::before,
+.product-art::after {
+  content: "";
+  position: absolute;
+  display: block;
+}
+
+.mini-product {
+  width: 28px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.mini-product.scarf,
+.product-art.scarf {
+  border-radius: 999px 999px 12px 12px;
+  clip-path: polygon(0 22%, 82% 22%, 82% 0, 100% 0, 100% 100%, 82% 100%, 82% 58%, 0 58%);
+}
+
+.product-art.scarf::before {
+  left: 8px;
+  right: 18px;
+  top: 39px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.48);
+}
+
+.product-art.scarf::after {
+  right: 6px;
+  bottom: 7px;
+  width: 20px;
+  height: 22px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,0.5) 0 3px, transparent 4px 7px);
+}
+
+.mini-product.vest,
+.product-art.vest {
+  border-radius: 14px 14px 8px 8px;
+  clip-path: polygon(17% 0, 36% 0, 50% 18%, 64% 0, 83% 0, 100% 30%, 86% 100%, 14% 100%, 0 30%);
+}
+
+.product-art.vest::before,
+.product-art.hoodie::before {
+  left: 39px;
+  top: 8px;
+  width: 26px;
+  height: 28px;
+  border-radius: 0 0 999px 999px;
+  background: rgba(255, 252, 247, 0.82);
+  box-shadow: 0 28px 0 -10px rgba(255,255,255,0.32);
+}
+
+.product-art.vest::after {
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.42);
+}
+
+.mini-product.hat,
+.product-art.hat {
+  border-radius: 999px 999px 8px 8px;
+  clip-path: polygon(12% 40%, 20% 12%, 50% 0, 80% 12%, 88% 40%, 100% 40%, 100% 62%, 0 62%, 0 40%);
+}
+
+.product-art.hat::before {
+  left: 41px;
+  top: 0;
+  width: 22px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff7ec;
+}
+
+.product-art.hat::after {
+  left: 2px;
+  right: 2px;
+  top: 48px;
+  height: 13px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.46);
+}
+
+.mini-product.blanket,
+.product-art.blanket {
+  border-radius: 8px;
+}
+
+.product-art.blanket::before {
+  inset: 12px;
+  border: 3px dashed rgba(255,255,255,0.68);
+  border-radius: 6px;
+}
+
+.product-art.blanket::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,0.62) 0 5px, transparent 6px 11px);
+}
+
+.mini-product.cape,
+.product-art.cape {
+  border-radius: 50% 50% 10px 10px;
+  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+}
+
+.product-art.cape::before {
+  left: 35px;
+  top: 8px;
+  width: 34px;
+  height: 22px;
+  border-radius: 0 0 999px 999px;
+  background: rgba(255, 252, 247, 0.78);
+}
+
+.product-art.cape::after {
+  left: 49px;
+  top: 28px;
+  width: 6px;
+  height: 50px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.42);
+}
+
+.mini-product.socks,
+.product-art.socks {
+  border-radius: 999px 999px 999px 10px;
+  clip-path: polygon(18% 0, 50% 0, 50% 54%, 88% 54%, 100% 72%, 88% 100%, 28% 100%, 18% 78%);
+}
+
+.product-art.socks::before {
+  left: 19px;
+  top: 0;
+  width: 33px;
+  height: 16px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.5);
+}
+
+.product-art.socks::after {
+  right: 4px;
+  bottom: 9px;
+  width: 46px;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.34);
+}
+
+.mini-product.bib,
+.product-art.bib {
+  border-radius: 50% 50% 14px 14px;
+  clip-path: polygon(27% 0, 73% 0, 88% 34%, 100% 100%, 0 100%, 12% 34%);
+}
+
+.product-art.bib::before {
+  left: 36px;
+  top: 0;
+  width: 32px;
+  height: 30px;
+  border-radius: 0 0 999px 999px;
+  background: rgba(255, 252, 247, 0.82);
+}
+
+.product-art.bib::after {
+  left: 30px;
+  bottom: 12px;
+  width: 44px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.44);
+}
+
+.mini-product.bow,
+.product-art.bow {
+  border-radius: 50% 12px 50% 12px;
+  clip-path: polygon(0 15%, 40% 38%, 40% 62%, 0 85%, 0 15%, 50% 42%, 100% 15%, 100% 85%, 60% 62%, 60% 38%);
+}
+
+.product-art.bow::before {
+  left: 42px;
+  top: 30px;
+  width: 20px;
+  height: 25px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.62);
+}
+
+.mini-product.hoodie,
+.product-art.hoodie {
+  border-radius: 18px 18px 8px 8px;
+  clip-path: polygon(20% 8%, 36% 0, 64% 0, 80% 8%, 100% 34%, 88% 100%, 12% 100%, 0 34%);
+}
+
+.product-art.hoodie::after {
+  left: 23px;
+  right: 23px;
+  top: 0;
+  height: 27px;
+  border: 5px solid rgba(255,255,255,0.55);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+}
+
+.mini-product.bed,
+.product-art.bed {
+  border-radius: 999px;
+  clip-path: ellipse(48% 38% at 50% 55%);
+}
+
+.product-art.bed::before {
+  inset: 20px 16px;
+  border-radius: 50%;
+  background: rgba(255, 252, 247, 0.62);
+}
+
+.product-art.bed::after {
+  left: 18px;
+  right: 18px;
+  bottom: 17px;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.46);
+}
+
+.product-toast {
+  position: fixed;
+  left: 50%;
+  top: 24px;
+  z-index: 50;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(260px, calc(100vw - 32px));
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 14px;
+  background: rgba(255, 252, 247, 0.94);
+  box-shadow: 0 24px 70px rgba(57, 48, 37, 0.2);
+  transform: translateX(-50%);
+  animation: toast-in 220ms ease;
+}
+
+.product-toast[hidden] {
+  display: none;
+}
+
+.product-art {
+  width: 104px;
+  height: 86px;
+}
+
+.product-toast strong {
+  font-size: 1.1rem;
+}
+
+.product-toast span {
+  color: #2f764f;
+  font-weight: 800;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
   }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: rotate(var(--turn)) translateX(0);
+  }
+  35% {
+    transform: rotate(var(--turn)) translateX(-7px);
+  }
+  70% {
+    transform: rotate(var(--turn)) translateX(7px);
+  }
+}
+
+@keyframes end-pop {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--turn)) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--turn)) scale(1);
+  }
+}
+
+@keyframes post-wind {
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes guide-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes soft-pop {
+  45% {
+    transform: scale(1.12);
+  }
+}
+
+@media (max-width: 1080px) {
+  .shop-app {
+    grid-template-columns: 1fr;
+  }
+
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .shelf-panel {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 680px) {
+  .shop-app {
+    padding: 12px;
+  }
+
+  .topbar,
+  .section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-head p {
+    text-align: left;
+  }
+
+  .score-strip {
+    width: 100%;
+  }
+
+  .shelf {
+    grid-template-columns: 1fr;
+  }
+
+  .bins {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+</style>
+  </head>
+  <body>
+    <main class="shop-app">
+      <section class="shop-floor" aria-label="毛线小卖铺货架">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-ball" aria-hidden="true"></span>
+            <div>
+              <h1>织女之家</h1>
+              <p>整理毛线，攒材料，给小宠物做织物</p>
+            </div>
+          </div>
+          <div class="score-strip" aria-label="本局状态">
+            <div>
+              <span>已选</span>
+              <strong id="pickedText">0 团</strong>
+            </div>
+            <div>
+              <span>倍率</span>
+              <strong id="multiText">x1.0</strong>
+            </div>
+            <div>
+              <span>钱包</span>
+              <strong id="walletText">0</strong>
+            </div>
+          </div>
+        </header>
+
+        <div class="main-grid">
+          <section class="shelf-panel" aria-label="货架">
+            <div class="section-head">
+              <h2>今日货架</h2>
+              <p>一次选得越多，颜色越多，结算倍率也越高。</p>
+            </div>
+            <div class="shelf" id="shelf"></div>
+            <div class="shop-actions">
+              <button id="startButton" type="button">开始整理</button>
+              <button id="clearButton" type="button">清空选择</button>
+            </div>
+          </section>
+
+          <section class="sorting-panel" aria-label="绕线台">
+            <div class="section-head">
+              <h2>绕线台</h2>
+              <p id="statusText">先从货架上选择想整理的毛线团。</p>
+            </div>
+
+            <div class="workbench" id="workbench">
+              <div class="empty-state" id="emptyState">
+                <span class="empty-ball" aria-hidden="true"></span>
+                <p>选择毛线团后，这里会出现一团混色毛线。</p>
+              </div>
+            </div>
+
+            <div class="bins" id="bins" aria-label="绕线柱"></div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="ticket-panel" aria-label="结算与订单">
+        <h2>整理小票</h2>
+        <div class="ticket-row">
+          <span>本轮基础</span>
+          <strong id="baseText">0</strong>
+        </div>
+        <div class="ticket-row">
+          <span>挑战倍率</span>
+          <strong id="ticketMultiText">x1.0</strong>
+        </div>
+        <div class="ticket-row total">
+          <span>本轮预计</span>
+          <strong id="ticketRewardText">0</strong>
+        </div>
+        <div class="ticket-row">
+          <span>累计毛线币</span>
+          <strong id="walletTextSide">0</strong>
+        </div>
+        <div class="meter" aria-label="绕线进度">
+          <div id="meterFill"></div>
+        </div>
+        <p id="tipText">小提示：沿着毛线团边缘摸索，找到隐藏线头后牵到同色绕线柱。</p>
+        <div class="picked-list" id="pickedList"></div>
+        <button id="nextRoundButton" type="button" hidden>补新货</button>
+
+        <section class="craft-panel" aria-label="宠物织物订单">
+          <div class="section-head compact">
+            <h2>宠物订单</h2>
+            <button id="refreshOrdersButton" type="button">刷新订单</button>
+          </div>
+          <div class="inventory-list" id="inventoryList"></div>
+          <div class="orders-list" id="ordersList"></div>
+        </section>
+      </aside>
+    </main>
+
+    <div class="product-toast" id="productToast" hidden>
+      <div class="product-art" id="productArt"></div>
+      <strong id="productName">成品</strong>
+      <span id="productReward">+0 毛线币</span>
+    </div>
+
+    <script>
+const shelfEl = document.querySelector("#shelf");
+const workbench = document.querySelector("#workbench");
+const binsEl = document.querySelector("#bins");
+const pickedText = document.querySelector("#pickedText");
+const multiText = document.querySelector("#multiText");
+const walletText = document.querySelector("#walletText");
+const walletTextSide = document.querySelector("#walletTextSide");
+const baseText = document.querySelector("#baseText");
+const ticketMultiText = document.querySelector("#ticketMultiText");
+const ticketRewardText = document.querySelector("#ticketRewardText");
+const meterFill = document.querySelector("#meterFill");
+const statusText = document.querySelector("#statusText");
+const tipText = document.querySelector("#tipText");
+const pickedList = document.querySelector("#pickedList");
+const emptyState = document.querySelector("#emptyState");
+const startButton = document.querySelector("#startButton");
+const clearButton = document.querySelector("#clearButton");
+const nextRoundButton = document.querySelector("#nextRoundButton");
+const inventoryList = document.querySelector("#inventoryList");
+const ordersList = document.querySelector("#ordersList");
+const refreshOrdersButton = document.querySelector("#refreshOrdersButton");
+const productToast = document.querySelector("#productToast");
+const productArt = document.querySelector("#productArt");
+const productName = document.querySelector("#productName");
+const productReward = document.querySelector("#productReward");
+
+const saveKey = "wanmaoxian-shop-v3";
+
+const colors = [
+  { id: "rose", name: "玫瑰粉", hex: "#d95f78", soft: "#ffdbe3" },
+  { id: "sage", name: "鼠尾草", hex: "#6aa56f", soft: "#dff2df" },
+  { id: "amber", name: "琥珀橙", hex: "#d99a39", soft: "#ffe5b8" },
+  { id: "denim", name: "牛仔蓝", hex: "#4f86c6", soft: "#d7e8ff" },
+  { id: "plum", name: "李子紫", hex: "#8a6bc1", soft: "#eadfff" },
+  { id: "coral", name: "珊瑚红", hex: "#e7745f", soft: "#ffe0d9" },
+  { id: "lilac", name: "丁香紫", hex: "#b383d4", soft: "#f0ddff" },
+  { id: "teal", name: "海松蓝", hex: "#3f9aa0", soft: "#d6f3f2" },
 ];
 
-const input = {
-  keys: new Set(),
-  mouse: { x: 560, y: 320, down: false },
-  attackQueued: false
-};
+const bundles = [
+  { id: "morning", name: "晨光团", colors: ["rose", "amber", "sage", "coral"], pieces: 6 },
+  { id: "lake", name: "湖边团", colors: ["denim", "teal", "sage", "plum"], pieces: 7 },
+  { id: "jam", name: "果酱团", colors: ["rose", "plum", "amber", "lilac"], pieces: 7 },
+  { id: "garden", name: "花园团", colors: ["sage", "rose", "denim", "teal", "amber"], pieces: 8 },
+  { id: "sunset", name: "晚霞团", colors: ["amber", "coral", "rose", "plum", "denim"], pieces: 9 },
+  { id: "market", name: "集市团", colors: ["denim", "amber", "sage", "plum", "lilac", "teal"], pieces: 10 },
+];
 
-let mode = "menu";
-let activeChapter = 0;
-let dialogueLines = [];
-let dialogueIndex = 0;
-let afterDialogue = null;
-let game = null;
-let lastTime = performance.now();
+const orders = [
+  { id: "scarf", name: "小宠物围巾", reward: 80, icon: "scarf", needs: { rose: 2, amber: 1, sage: 1 } },
+  { id: "vest", name: "云朵小背心", reward: 135, icon: "vest", needs: { denim: 2, sage: 2, lilac: 1 } },
+  { id: "hat", name: "圆耳保暖帽", reward: 110, icon: "hat", needs: { plum: 2, coral: 1, amber: 1 } },
+  { id: "blanket", name: "午睡小毯子", reward: 180, icon: "blanket", needs: { teal: 2, denim: 2, rose: 1, sage: 1 } },
+  { id: "cape", name: "散步小披风", reward: 150, icon: "cape", needs: { coral: 2, plum: 1, denim: 1 } },
+  { id: "socks", name: "软爪小袜子", reward: 95, icon: "socks", needs: { amber: 2, teal: 1, rose: 1 } },
+  { id: "bib", name: "饭兜小围嘴", reward: 120, icon: "bib", needs: { sage: 2, coral: 1, lilac: 1 } },
+  { id: "hoodie", name: "连帽小毛衣", reward: 210, icon: "hoodie", needs: { denim: 2, plum: 2, teal: 1, rose: 1 } },
+  { id: "bow", name: "蝴蝶小领结", reward: 75, icon: "bow", needs: { lilac: 2, rose: 1 } },
+  { id: "bed", name: "圆圆小窝垫", reward: 240, icon: "bed", needs: { sage: 2, amber: 2, teal: 2, coral: 1 } },
+];
 
-function loadState() {
+const multipliers = [1, 1.35, 1.8, 2.4];
+
+let selected = new Set();
+let activePieces = [];
+let woundCount = 0;
+let dragging = null;
+let autoWinding = null;
+let round = 1;
+let roundRewardClaimed = false;
+let tangleEl = null;
+let threadSvg = null;
+let colorTotals = new Map();
+let colorDone = new Map();
+let toastTimer = 0;
+let player = loadPlayer();
+
+function init() {
+  ensureActiveOrders();
+  renderShelf();
+  renderPosts();
+  renderProgression();
+  updateSummary();
+  workbench.addEventListener("pointermove", searchForEnds);
+  workbench.addEventListener("pointerdown", searchForEnds);
+}
+
+function loadPlayer() {
   try {
-    return { ...baseState, ...JSON.parse(localStorage.getItem(saveKey) || "{}") };
+    const parsed = JSON.parse(localStorage.getItem(saveKey));
+    return {
+      coins: Number(parsed?.coins) || 0,
+      inventory: parsed?.inventory || {},
+      completed: parsed?.completed || {},
+      activeOrders: Array.isArray(parsed?.activeOrders) ? parsed.activeOrders : null,
+    };
   } catch {
-    return structuredClone(baseState);
+    return { coins: 0, inventory: {}, completed: {}, activeOrders: null };
   }
 }
 
-function saveState() {
-  localStorage.setItem(saveKey, JSON.stringify(meta));
-  renderResources();
+function savePlayer() {
+  localStorage.setItem(saveKey, JSON.stringify(player));
 }
 
-function renderResources() {
-  ui.ironCount.textContent = meta.iron;
-  ui.scrollCount.textContent = meta.scrolls;
-}
-
-function showOnly(name) {
-  [ui.menu, ui.dialogue, ui.result, ui.upgrade].forEach(el => el.classList.add("hidden"));
-  if (name) ui[name].classList.remove("hidden");
-}
-
-function renderChapters() {
-  renderResources();
-  ui.chapterList.innerHTML = chapters.map((chapter, index) => {
-    const locked = index > meta.unlocked;
-    const stars = "★".repeat(meta.bestStars[index]) + "☆".repeat(3 - meta.bestStars[index]);
-    return `
-      <article class="chapter ${locked ? "locked" : ""}">
-        <h3>${chapter.name}</h3>
-        <p>${chapter.desc}</p>
-        <div class="stars-mini">${stars}</div>
-        <button data-chapter="${index}" ${locked ? "disabled" : ""}>开战</button>
-      </article>
-    `;
-  }).join("");
-  ui.chapterList.querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", () => startChapter(Number(btn.dataset.chapter)));
+function renderShelf() {
+  shelfEl.innerHTML = bundles
+    .map((bundle) => {
+      const gradient = bundle.colors.map((id) => getColor(id).hex).join(", ");
+      return `
+        <button class="bundle-card" type="button" data-id="${bundle.id}" style="--bundle:${gradient}">
+          <span class="bundle-ball" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="bundle-name">${bundle.name}</span>
+          <span class="bundle-note">${bundle.pieces} 个隐藏线头</span>
+        </button>
+      `;
+    })
+    .join("");
+  shelfEl.querySelectorAll(".bundle-card").forEach((button) => {
+    button.addEventListener("click", () => toggleBundle(button.dataset.id));
   });
 }
 
-function renderUpgrades() {
-  renderResources();
-  const upgrades = [
-    { id: "hp", name: "玄衣护体", desc: "最大气血提升。", costs: [100, 180, 280], effect: "+20 / +20 / +30 气血" },
-    { id: "atk", name: "孤鸿刀势", desc: "普通出剑伤害提升。", costs: [120, 220, 320], effect: "+3 / +3 / +4 伤害" },
-    { id: "art", name: "惊雷心诀", desc: "术法伤害提升，后续缩短冷却。", costs: [1, 2, 3], scroll: true, effect: "术法更狠更快" }
-  ];
-  ui.upgradeList.innerHTML = upgrades.map(up => {
-    const level = meta.upgrades[up.id];
-    const maxed = level >= 3;
-    const cost = maxed ? "已满" : `${up.costs[level]} ${up.scroll ? "残卷" : "玄铁"}`;
-    return `
-      <article class="upgrade-card">
-        <h3>${up.name} Lv.${level}</h3>
-        <p>${up.desc}</p>
-        <p>${up.effect}</p>
-        <button data-upgrade="${up.id}" ${maxed ? "disabled" : ""}>${cost}</button>
-      </article>
-    `;
-  }).join("");
-  ui.upgradeList.querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", () => buyUpgrade(btn.dataset.upgrade));
+function renderPosts() {
+  binsEl.innerHTML = colors
+    .map(
+      (color) => `
+        <div class="bin yarn-post" data-color="${color.id}" style="--bin:${color.hex}; --bin-soft:${color.soft}; --fill:0; --wind:0">
+          <span class="post-base"></span>
+          <span class="post-stick"></span>
+          <span class="post-yarn"><i></i><i></i><i></i></span>
+          <strong>${color.name}</strong>
+          <small>0</small>
+        </div>
+      `,
+    )
+    .join("");
+}
+
+function renderProgression() {
+  walletText.textContent = String(player.coins);
+  walletTextSide.textContent = String(player.coins);
+
+  const owned = colors.filter((color) => (player.inventory[color.id] || 0) > 0);
+  inventoryList.innerHTML = owned.length
+    ? owned.map((color) => `<span style="--chip:${color.hex}; --chip-soft:${color.soft}">${color.name} x${player.inventory[color.id]}</span>`).join("")
+    : "<span>库存还空着</span>";
+
+  ordersList.innerHTML = getActiveOrders()
+    .map((order) => {
+      const canCraft = canCompleteOrder(order);
+      const finished = player.completed[order.id] || 0;
+      const needs = Object.entries(order.needs)
+        .map(([id, amount]) => {
+          const color = getColor(id);
+          const have = player.inventory[id] || 0;
+          return `<span class="${have >= amount ? "enough" : ""}" style="--need:${color.hex}">${color.name} ${have}/${amount}</span>`;
+        })
+        .join("");
+      return `
+        <article class="order-card ${canCraft ? "ready" : ""}">
+          <div>
+            <strong><span class="mini-product ${order.icon}"></span>${order.name}</strong>
+            <small>交付 ${finished} 次 · +${order.reward} 币</small>
+          </div>
+          <div class="order-needs">${needs}</div>
+          <button type="button" data-order="${order.id}" ${canCraft ? "" : "disabled"}>交付</button>
+        </article>
+      `;
+    })
+    .join("");
+
+  ordersList.querySelectorAll("button[data-order]").forEach((button) => {
+    button.addEventListener("click", () => completeOrder(button.dataset.order));
   });
 }
 
-function buyUpgrade(id) {
-  const costs = { hp: [100, 180, 280], atk: [120, 220, 320], art: [1, 2, 3] };
-  const level = meta.upgrades[id];
-  if (level >= 3) return;
-  const cost = costs[id][level];
-  if (id === "art") {
-    if (meta.scrolls < cost) return;
-    meta.scrolls -= cost;
-  } else {
-    if (meta.iron < cost) return;
-    meta.iron -= cost;
-  }
-  meta.upgrades[id] += 1;
-  saveState();
-  renderUpgrades();
-}
-
-function startChapter(index) {
-  activeChapter = index;
-  beginDialogue(chapters[index].intro, () => initGame(index));
-}
-
-function beginDialogue(lines, callback) {
-  dialogueLines = lines;
-  dialogueIndex = 0;
-  afterDialogue = callback;
-  mode = "dialogue";
-  showOnly("dialogue");
-  setDialogueLine();
-}
-
-function setDialogueLine() {
-  const [speaker, line] = dialogueLines[dialogueIndex];
-  ui.speaker.textContent = speaker;
-  ui.speakerMark.textContent = speaker.slice(-1);
-  ui.line.textContent = line;
-}
-
-function nextDialogue() {
-  dialogueIndex += 1;
-  if (dialogueIndex < dialogueLines.length) {
-    setDialogueLine();
-    return;
-  }
-  showOnly(null);
-  if (afterDialogue) afterDialogue();
-}
-
-function playerStats() {
-  const hpBonus = [0, 20, 40, 70][meta.upgrades.hp];
-  const atkBonus = [0, 3, 6, 10][meta.upgrades.atk];
-  const artLevel = meta.upgrades.art;
-  return {
-    hp: 100 + hpBonus,
-    atk: 12 + atkBonus,
-    artMult: [1, 1.1, 1.1, 1.25][artLevel],
-    artCooldown: artLevel >= 2 ? 0.9 : 1
-  };
-}
-
-function initGame(index) {
-  const stats = playerStats();
-  const chapter = structuredClone(chapters[index]);
-  const fullHp = stats.hp;
-  game = {
-    chapter,
-    t: 0,
-    status: "playing",
-    enemies: chapter.enemies.map(([kind, x, y]) => createEnemy(kind, x, y)),
-    particles: [],
-    afterImages: [],
-    weather: Array.from({ length: 38 }, () => createWeatherMote()),
-    slashes: [],
-    projectiles: [],
-    damageTexts: [],
-    cameraShake: 0,
-    player: {
-      x: 100,
-      y: 320,
-      r: 17,
-      hp: fullHp,
-      maxHp: fullHp,
-      speed: 220,
-      inv: 0,
-      attackCd: 0,
-      dashCd: 0,
-      qCd: 0,
-      eCd: 0,
-      facing: 0,
-      hits: 0,
-      skills: 0,
-      attacks: 0
-    }
-  };
-  mode = "game";
-  ui.objective.textContent = chapter.objective;
-}
-
-function createEnemy(kind, x, y) {
-  const table = {
-    blade: { name: "影卫", hp: 35, speed: 120, damage: 10, r: 16, color: "#b43b35" },
-    archer: { name: "神策弩手", hp: 28, speed: 76, damage: 8, r: 15, color: "#c98232" },
-    bomber: { name: "燃魂卒", hp: 24, speed: 150, damage: 25, r: 15, color: "#d3a233" },
-    boss: { name: "玄甲统领", hp: 230, speed: 96, damage: 14, r: 30, color: "#6d7786" }
-  };
-  return { kind, x, y, maxHp: table[kind].hp, hp: table[kind].hp, ...table[kind], cd: 0, wind: 0, burst: 0, phaseSpawned: false };
-}
-
-function loop(now) {
-  const dt = Math.min(0.033, (now - lastTime) / 1000);
-  lastTime = now;
-  if (mode === "game" && game) updateGame(dt);
-  draw();
-  requestAnimationFrame(loop);
-}
-
-function updateGame(dt) {
-  const p = game.player;
-  game.t += dt;
-  game.cameraShake = Math.max(0, game.cameraShake - dt * 18);
-  p.inv = Math.max(0, p.inv - dt);
-  p.attackCd = Math.max(0, p.attackCd - dt);
-  p.dashCd = Math.max(0, p.dashCd - dt);
-  p.qCd = Math.max(0, p.qCd - dt);
-  p.eCd = Math.max(0, p.eCd - dt);
-
-  const move = movementVector();
-  p.x += move.x * p.speed * dt;
-  p.y += move.y * p.speed * dt;
-  clampPlayer();
-
-  p.facing = Math.atan2(input.mouse.y - p.y, input.mouse.x - p.x);
-  if (input.attackQueued) {
-    input.attackQueued = false;
-    attack();
-  }
-  updateHazards(dt);
-  updateEnemies(dt);
-  updateProjectiles(dt);
-  updateObjects();
-  updateParticles(dt);
-  updateWeather(dt);
-  checkWinLose();
-}
-
-function movementVector() {
-  let x = 0;
-  let y = 0;
-  if (input.keys.has("KeyA")) x -= 1;
-  if (input.keys.has("KeyD")) x += 1;
-  if (input.keys.has("KeyW")) y -= 1;
-  if (input.keys.has("KeyS")) y += 1;
-  const len = Math.hypot(x, y) || 1;
-  return { x: x / len, y: y / len };
-}
-
-function clampPlayer() {
-  const p = game.player;
-  p.x = Math.max(28, Math.min(canvas.width - 28, p.x));
-  p.y = Math.max(28, Math.min(canvas.height - 28, p.y));
-}
-
-function attack() {
-  const p = game.player;
-  if (p.attackCd > 0) return;
-  p.attackCd = 0.28;
-  p.attacks += 1;
-  const reach = 74;
-  const arc = Math.PI * 0.55;
-  game.cameraShake = Math.max(game.cameraShake, 1.1);
-  game.slashes.push({ x: p.x, y: p.y, a: p.facing, t: 0.16, maxT: 0.16, r: reach, width: 5 });
-  for (const e of game.enemies) {
-    const d = distance(p, e);
-    const da = angleDiff(Math.atan2(e.y - p.y, e.x - p.x), p.facing);
-    if (d < reach + e.r && Math.abs(da) < arc / 2) damageEnemy(e, playerStats().atk, "slash");
-  }
-  hitObjects(p.x, p.y, reach, playerStats().atk);
-}
-
-function dash() {
-  if (!game || mode !== "game") return;
-  const p = game.player;
-  if (p.dashCd > 0) return;
-  const move = movementVector();
-  const fallback = { x: -Math.cos(p.facing), y: -Math.sin(p.facing) };
-  const dir = Math.hypot(move.x, move.y) > 0 ? move : fallback;
-  p.x += dir.x * 122;
-  p.y += dir.y * 122;
-  p.inv = 0.22;
-  p.dashCd = 3;
-  clampPlayer();
-  game.afterImages.push({ x: p.x - dir.x * 42, y: p.y - dir.y * 42, facing: p.facing, life: 0.22 });
-  addBurst(p.x, p.y, "#f2e4c6", 10);
-}
-
-function skillQ() {
-  const p = game.player;
-  if (p.qCd > 0) return;
-  const stats = playerStats();
-  p.qCd = 6 * stats.artCooldown;
-  p.skills += 1;
-  game.afterImages.push({ x: p.x, y: p.y, facing: p.facing, life: 0.28 });
-  p.x += Math.cos(p.facing) * 132;
-  p.y += Math.sin(p.facing) * 132;
-  p.inv = 0.18;
-  clampPlayer();
-  game.cameraShake = Math.max(game.cameraShake, 3.2);
-  game.slashes.push({ x: p.x, y: p.y, a: p.facing, t: 0.24, maxT: 0.24, r: 112, color: "#62c7a0", width: 7 });
-  for (const e of game.enemies) {
-    if (distance(p, e) < 112) damageEnemy(e, Math.round(28 * stats.artMult), "q");
-  }
-  hitObjects(p.x, p.y, 105, Math.round(28 * stats.artMult));
-  addBurst(p.x, p.y, "#62c7a0", 16);
-}
-
-function skillE() {
-  const p = game.player;
-  if (p.eCd > 0) return;
-  const stats = playerStats();
-  p.eCd = 10 * stats.artCooldown;
-  p.skills += 1;
-  game.cameraShake = Math.max(game.cameraShake, 4.6);
-  game.slashes.push({ x: p.x, y: p.y, a: 0, t: 0.34, maxT: 0.34, r: 36, color: "#d9a441", width: 6, ring: true });
-  for (const e of game.enemies) {
-    if (distance(p, e) < 128) {
-      damageEnemy(e, Math.round(35 * stats.artMult), "e");
-      const a = Math.atan2(e.y - p.y, e.x - p.x);
-      e.x += Math.cos(a) * 28;
-      e.y += Math.sin(a) * 28;
-    }
-  }
-  hitObjects(p.x, p.y, 128, Math.round(35 * stats.artMult));
-  addBurst(p.x, p.y, "#d9a441", 28);
-}
-
-function hitObjects(x, y, radius, damage) {
-  for (const obj of game.chapter.objects || []) {
-    if (obj.done || obj.type !== "ward") continue;
-    if (Math.hypot(obj.x - x, obj.y - y) < radius + 28) {
-      obj.hp -= damage;
-      addDamage(obj.x, obj.y, damage);
-      if (obj.hp <= 0) {
-        obj.done = true;
-        addBurst(obj.x, obj.y, "#d9a441", 24);
-      }
-    }
+function ensureActiveOrders() {
+  const validIds = new Set(orders.map((order) => order.id));
+  if (!player.activeOrders || player.activeOrders.length !== 3 || player.activeOrders.some((id) => !validIds.has(id))) {
+    player.activeOrders = drawOrders();
+    savePlayer();
   }
 }
 
-function updateObjects() {
-  const p = game.player;
-  for (const pick of game.chapter.pickups || []) {
-    if (!pick.taken && Math.hypot(pick.x - p.x, pick.y - p.y) < 30) {
-      pick.taken = true;
-      meta.iron += 30;
-      saveState();
-      addBurst(pick.x, pick.y, "#d9a441", 12);
-    }
-  }
+function getActiveOrders() {
+  ensureActiveOrders();
+  return player.activeOrders.map((id) => orders.find((order) => order.id === id)).filter(Boolean);
 }
 
-function interact() {
-  if (!game || mode !== "game") return;
-  const p = game.player;
-  for (const obj of game.chapter.objects || []) {
-    if (obj.type === "hostage" && !obj.done && Math.hypot(obj.x - p.x, obj.y - p.y) < 58) {
-      obj.done = true;
-      addBurst(obj.x, obj.y, "#62c7a0", 20);
-    }
+function drawOrders(exclude = []) {
+  const excluded = new Set(exclude);
+  const pool = orders.filter((order) => !excluded.has(order.id));
+  const picked = [];
+  while (picked.length < 3 && pool.length) {
+    const index = Math.floor(Math.random() * pool.length);
+    picked.push(pool.splice(index, 1)[0].id);
   }
+  return picked;
 }
 
-function updateEnemies(dt) {
-  const p = game.player;
-  for (const e of game.enemies) {
-    e.cd = Math.max(0, e.cd - dt);
-    e.wind = Math.max(0, e.wind - dt);
-    const dx = p.x - e.x;
-    const dy = p.y - e.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const ux = dx / dist;
-    const uy = dy / dist;
-
-    if (e.kind === "archer") {
-      if (dist < 220) {
-        e.x -= ux * e.speed * dt;
-        e.y -= uy * e.speed * dt;
-      } else if (dist > 310) {
-        e.x += ux * e.speed * dt;
-        e.y += uy * e.speed * dt;
-      }
-      if (e.cd <= 0) {
-        e.cd = 1.8;
-        game.projectiles.push({ x: e.x, y: e.y, vx: ux * 260, vy: uy * 260, r: 5, damage: e.damage });
-      }
-    } else if (e.kind === "bomber") {
-      if (dist > 54 && e.wind <= 0) {
-        e.x += ux * e.speed * dt;
-        e.y += uy * e.speed * dt;
-      } else if (e.wind <= 0) {
-        e.wind = 0.8;
-      } else if (e.wind < 0.05) {
-        if (distance(e, p) < 82) hurtPlayer(e.damage);
-        e.hp = 0;
-        addBurst(e.x, e.y, "#d9a441", 22);
-      }
-    } else if (e.kind === "boss") {
-      if (dist > 56) {
-        e.x += ux * e.speed * dt;
-        e.y += uy * e.speed * dt;
-      } else if (e.cd <= 0) {
-        e.cd = e.hp < e.maxHp * 0.5 ? 0.9 : 1.25;
-        hurtPlayer(e.damage);
-        game.slashes.push({ x: e.x, y: e.y, a: Math.atan2(dy, dx), t: 0.16, r: 82, color: "#b43b35" });
-      }
-      if (!e.phaseSpawned && e.hp < e.maxHp * 0.5) {
-        e.phaseSpawned = true;
-        game.enemies.push(createEnemy("blade", e.x - 80, e.y - 45), createEnemy("blade", e.x - 70, e.y + 60));
-      }
-    } else {
-      if (dist > 42) {
-        e.x += ux * e.speed * dt;
-        e.y += uy * e.speed * dt;
-      } else if (e.cd <= 0) {
-        e.cd = 1.2;
-        hurtPlayer(e.damage);
-      }
-    }
-  }
-  game.enemies = game.enemies.filter(e => e.hp > 0);
+function refreshOrders() {
+  player.activeOrders = drawOrders(player.activeOrders || []);
+  savePlayer();
+  renderProgression();
+  statusText.textContent = "订单板刷新好了，挑一个顺手的织物交付吧。";
 }
 
-function updateProjectiles(dt) {
-  const p = game.player;
-  for (const b of game.projectiles) {
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
-    if (Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r) {
-      b.dead = true;
-      hurtPlayer(b.damage);
-    }
-    if (b.x < -20 || b.x > canvas.width + 20 || b.y < -20 || b.y > canvas.height + 20) b.dead = true;
-  }
-  game.projectiles = game.projectiles.filter(b => !b.dead);
+function canCompleteOrder(order) {
+  return Object.entries(order.needs).every(([id, amount]) => (player.inventory[id] || 0) >= amount);
 }
 
-function updateHazards(dt) {
-  const hazards = game.chapter.hazards || [];
-  const p = game.player;
-  for (const h of hazards) {
-    const active = Math.sin(game.t * 2.4 + h.phase) > 0.45;
-    h.active = active;
-    h.tick = (h.tick || 0) - dt;
-    if (active && h.tick <= 0 && p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h) {
-      h.tick = 0.45;
-      hurtPlayer(7);
-    }
-  }
+function completeOrder(orderId) {
+  const order = orders.find((item) => item.id === orderId);
+  if (!order || !canCompleteOrder(order)) return;
+  Object.entries(order.needs).forEach(([id, amount]) => {
+    player.inventory[id] = Math.max(0, (player.inventory[id] || 0) - amount);
+  });
+  player.coins += order.reward;
+  player.completed[order.id] = (player.completed[order.id] || 0) + 1;
+  player.activeOrders = drawOrders(player.activeOrders || []);
+  savePlayer();
+  renderProgression();
+  showProductToast(order);
+  statusText.textContent = `${order.name}交付完成，额外获得 ${order.reward} 枚毛线币。`;
 }
 
-function updateParticles(dt) {
-  for (const s of game.slashes) {
-    s.t -= dt;
-    if (s.ring) s.r += 280 * dt;
-  }
-  game.slashes = game.slashes.filter(s => s.t > 0);
-  for (const a of game.afterImages) a.life -= dt;
-  game.afterImages = game.afterImages.filter(a => a.life > 0);
-  for (const p of game.particles) {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.life -= dt;
-  }
-  game.particles = game.particles.filter(p => p.life > 0);
-  for (const d of game.damageTexts) {
-    d.y -= 42 * dt;
-    d.life -= dt;
-  }
-  game.damageTexts = game.damageTexts.filter(d => d.life > 0);
-  for (const e of game.enemies) {
-    e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt);
-  }
+function showProductToast(order) {
+  productArt.className = `product-art ${order.icon}`;
+  productName.textContent = order.name;
+  productReward.textContent = `+${order.reward} 毛线币`;
+  productToast.hidden = false;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    productToast.hidden = true;
+  }, 3000);
 }
 
-function hurtPlayer(amount) {
-  const p = game.player;
-  if (p.inv > 0 || game.status !== "playing") return;
-  p.hp = Math.max(0, p.hp - amount);
-  p.inv = 0.42;
-  p.hits += 1;
-  game.cameraShake = Math.max(game.cameraShake, 5.2);
-  addDamage(p.x, p.y - 18, amount, "#f05c4f");
+function toggleBundle(id) {
+  if (activePieces.length || autoWinding) return;
+  if (selected.has(id)) selected.delete(id);
+  else if (selected.size < 4) selected.add(id);
+  else statusText.textContent = "一次最多选四团，货架篮已经装满了。";
+  updateShelfSelection();
+  updateSummary();
 }
 
-function damageEnemy(e, amount) {
-  e.hp -= amount;
-  e.hitFlash = 0.14;
-  game.cameraShake = Math.max(game.cameraShake, e.kind === "boss" ? 3 : 1.7);
-  addDamage(e.x, e.y - e.r, amount);
-  addBurst(e.x, e.y, "#f2e4c6", 4);
-}
-
-function addDamage(x, y, amount, color = "#f2e4c6") {
-  game.damageTexts.push({ x, y, text: amount, color, life: 0.55 });
-}
-
-function addBurst(x, y, color, count) {
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const s = 45 + Math.random() * 145;
-    game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color, life: 0.25 + Math.random() * 0.35 });
-  }
-}
-
-function createWeatherMote() {
-  const rain = Math.random() > 0.35;
-  return {
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    vx: rain ? -110 - Math.random() * 80 : -18 - Math.random() * 34,
-    vy: rain ? 340 + Math.random() * 170 : 18 + Math.random() * 42,
-    size: rain ? 8 + Math.random() * 13 : 1 + Math.random() * 2.4,
-    rain,
-    color: rain ? "rgba(210,226,238,0.32)" : (Math.random() > 0.62 ? "rgba(217,164,65,0.45)" : "rgba(242,228,198,0.28)")
-  };
-}
-
-function updateWeather(dt) {
-  for (const mote of game.weather) {
-    mote.x += mote.vx * dt;
-    mote.y += mote.vy * dt;
-    if (mote.x < -20 || mote.y > canvas.height + 20) {
-      Object.assign(mote, createWeatherMote(), { x: canvas.width + Math.random() * 80, y: -20 + Math.random() * 120 });
-    }
-  }
-}
-
-function checkWinLose() {
-  const p = game.player;
-  if (p.hp <= 0) {
-    finish(false);
-    return;
-  }
-  let complete = false;
-  if (activeChapter === 0) {
-    const hostage = game.chapter.objects.find(o => o.type === "hostage");
-    complete = hostage.done && game.enemies.length === 0;
-  } else if (activeChapter === 1) {
-    complete = game.chapter.objects.every(o => o.done);
-  } else {
-    complete = !game.enemies.some(e => e.kind === "boss");
-  }
-  if (complete) finish(true);
-}
-
-function finish(won) {
-  if (game.status !== "playing") return;
-  game.status = won ? "won" : "lost";
-  if (!won) {
-    showResult(0, [0, 0], false);
-    return;
-  }
-  beginDialogue(chapters[activeChapter].outro, () => {
-    const stars = calculateStars();
-    const reward = chapters[activeChapter].reward[stars - 1];
-    meta.iron += reward[0];
-    meta.scrolls += reward[1];
-    meta.bestStars[activeChapter] = Math.max(meta.bestStars[activeChapter], stars);
-    meta.unlocked = Math.max(meta.unlocked, Math.min(activeChapter + 1, chapters.length - 1));
-    saveState();
-    showResult(stars, reward, true);
+function updateShelfSelection() {
+  shelfEl.querySelectorAll(".bundle-card").forEach((button) => {
+    button.classList.toggle("selected", selected.has(button.dataset.id));
   });
 }
 
-function calculateStars() {
-  const c = chapters[activeChapter];
-  const p = game.player;
-  let stars = 1;
-  const timeOk = game.t <= c.timeGoal;
-  const hpOk = p.hp >= c.hpGoal;
-  const skillOk = p.skills <= c.skillGoal;
-  const hitOk = p.hits <= c.hitGoal;
-  const extras = [timeOk, hpOk, skillOk, hitOk].filter(Boolean).length;
-  if (extras >= 2) stars = 2;
-  if (extras >= 3) stars = 3;
-  return stars;
+function updateSummary() {
+  const pickedBundles = bundles.filter((bundle) => selected.has(bundle.id));
+  const base = pickedBundles.reduce((sum, bundle) => sum + bundle.pieces * 12, 0);
+  const multiplier = getMultiplier();
+  const reward = Math.round(base * multiplier);
+  pickedText.textContent = `${selected.size} 团`;
+  multiText.textContent = `x${multiplier.toFixed(1)}`;
+  baseText.textContent = String(base);
+  ticketMultiText.textContent = `x${multiplier.toFixed(1)}`;
+  ticketRewardText.textContent = String(reward);
+  pickedList.innerHTML = pickedBundles.length ? pickedBundles.map((bundle) => `<span>${bundle.name}</span>`).join("") : "<span>还没有挑选</span>";
+  startButton.disabled = selected.size === 0 || activePieces.length > 0;
+  renderProgression();
 }
 
-function showResult(stars, reward, won) {
-  mode = "result";
-  showOnly("result");
-  ui.resultTitle.textContent = won ? chapters[activeChapter].name : "行动失败";
-  ui.stars.textContent = won ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆";
-  ui.resultStats.innerHTML = `
-    <div>用时<br><b>${game.t.toFixed(1)} 秒</b></div>
-    <div>剩余气血<br><b>${Math.max(0, Math.round(game.player.hp))} / ${game.player.maxHp}</b></div>
-    <div>受击次数<br><b>${game.player.hits}</b></div>
-    <div>术法使用<br><b>${game.player.skills}</b></div>
-    <div>获得玄铁<br><b>${reward[0]}</b></div>
-    <div>获得残卷<br><b>${reward[1]}</b></div>
-  `;
-  ui.nextLevelBtn.disabled = !won || activeChapter >= chapters.length - 1;
+function getMultiplier() {
+  return multipliers[Math.max(0, selected.size - 1)] || multipliers[multipliers.length - 1];
 }
 
-function draw() {
-  if (game && mode !== "menu") {
-    const shake = game.cameraShake || 0;
-    const sx = (Math.random() - 0.5) * shake;
-    const sy = (Math.random() - 0.5) * shake;
-    ctx.save();
-    ctx.translate(sx, sy);
-    drawBackground();
-    drawObjects();
-    drawHazards();
-    drawPickups();
-    drawProjectiles();
-    drawAfterImages();
-    drawEnemies();
-    drawPlayer();
-    drawEffects();
-    drawGameHud();
-    drawWeather();
-    ctx.restore();
-  } else {
-    drawBackground();
-    drawTitleScene();
-  }
+function currentRoundReward() {
+  return Number(ticketRewardText.textContent) || 0;
 }
 
-function drawBackground() {
-  const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  const map = game?.chapter?.map || "menu";
-  if (map === "bridge") {
-    g.addColorStop(0, "#121925");
-    g.addColorStop(0.5, "#1f2021");
-    g.addColorStop(1, "#10151b");
-  } else if (map === "tomb") {
-    g.addColorStop(0, "#141517");
-    g.addColorStop(0.5, "#211a14");
-    g.addColorStop(1, "#0a0d11");
-  } else {
-    g.addColorStop(0, "#17181b");
-    g.addColorStop(0.45, "#231713");
-    g.addColorStop(1, "#0e1218");
-  }
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.save();
-  ctx.globalAlpha = 0.82;
-  drawMoon(922, 112, 58);
-  drawClouds();
-  drawDistantRidge();
-  if (map === "bridge") drawBridgeScene();
-  else if (map === "tomb") drawTombScene();
-  else drawStreetScene();
-  ctx.restore();
-
-  ctx.strokeStyle = "rgba(217,164,65,0.10)";
-  ctx.lineWidth = 1;
-  for (let x = 40; x < canvas.width; x += 80) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x - 160, canvas.height);
-    ctx.stroke();
-  }
-  ctx.fillStyle = "rgba(0,0,0,0.22)";
-  ctx.fillRect(0, canvas.height - 86, canvas.width, 86);
+function startSorting() {
+  if (!selected.size) return;
+  activePieces = createPieces();
+  woundCount = 0;
+  dragging = null;
+  autoWinding = null;
+  roundRewardClaimed = false;
+  emptyState.hidden = true;
+  nextRoundButton.hidden = true;
+  clearWorkbench();
+  resetPosts();
+  buildTangle();
+  buildHiddenEnds();
+  updateProgress();
+  updateSummary();
+  statusText.textContent = `混色毛线团里藏着 ${activePieces.length} 个线头。沿着毛线团边缘摸一摸。`;
+  tipText.textContent = "上下左右靠近毛线团边缘，线头会探出来；牵到同色绕线柱后会自动收线。";
 }
 
-function drawTitleScene() {
-  ctx.save();
-  drawMoon(860, 150, 86);
-  drawDistantRidge();
-  drawPavilion(680, 370, 210, 96, "rgba(13,11,10,0.72)");
-  drawHeroSilhouette(365, 450, 2.2, -0.14);
-  ctx.strokeStyle = "rgba(242,228,198,0.26)";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(220, 535);
-  ctx.bezierCurveTo(390, 330, 575, 325, 785, 450);
-  ctx.stroke();
-  ctx.fillStyle = "rgba(217,164,65,0.16)";
-  ctx.fillRect(0, 530, canvas.width, 3);
-  ctx.restore();
-}
-
-function drawMoon(x, y, r) {
-  const moon = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, 3, x, y, r);
-  moon.addColorStop(0, "rgba(255,244,210,0.86)");
-  moon.addColorStop(0.42, "rgba(255,244,210,0.40)");
-  moon.addColorStop(0.72, "rgba(217,164,65,0.18)");
-  moon.addColorStop(1, "rgba(217,164,65,0)");
-  ctx.fillStyle = moon;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(250,238,204,0.72)";
-  ctx.beginPath();
-  ctx.arc(x - r * 0.18, y - r * 0.18, r * 0.56, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(23,24,27,0.28)";
-  ctx.beginPath();
-  ctx.arc(x + r * 0.18, y - r * 0.1, r * 0.48, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawClouds() {
-  ctx.save();
-  ctx.fillStyle = "rgba(242,228,198,0.055)";
-  for (const c of [
-    [100, 96, 150, 22], [350, 142, 210, 28], [730, 80, 180, 24], [960, 188, 230, 30]
-  ]) {
-    ctx.beginPath();
-    ctx.ellipse(c[0], c[1], c[2], c[3], -0.08, 0, Math.PI * 2);
-    ctx.ellipse(c[0] + c[2] * 0.28, c[1] - 8, c[2] * 0.54, c[3] * 0.9, 0.05, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawDistantRidge() {
-  ctx.fillStyle = "rgba(5,7,10,0.38)";
-  ctx.beginPath();
-  ctx.moveTo(0, 280);
-  ctx.lineTo(160, 218);
-  ctx.lineTo(310, 266);
-  ctx.lineTo(470, 204);
-  ctx.lineTo(650, 272);
-  ctx.lineTo(820, 206);
-  ctx.lineTo(1120, 292);
-  ctx.lineTo(1120, 640);
-  ctx.lineTo(0, 640);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawStreetScene() {
-  drawHouseRow(36, 250, 3, 0.88);
-  drawHouseRow(710, 248, 3, 1);
-  drawPavilion(120, 238, 230, 132, "rgba(24,16,13,0.72)");
-  drawPavilion(760, 246, 285, 142, "rgba(22,15,12,0.72)");
-  drawTree(520, 330, 1.2);
-  drawLantern(252, 318, 1);
-  drawLantern(348, 292, 0.78);
-  drawLantern(888, 330, 1.08);
-  drawLantern(1014, 306, 0.86);
-  drawStonePath();
-}
-
-function drawBridgeScene() {
-  const water = ctx.createLinearGradient(0, 408, 0, 526);
-  water.addColorStop(0, "rgba(61,82,91,0.42)");
-  water.addColorStop(1, "rgba(12,22,30,0.72)");
-  ctx.fillStyle = water;
-  ctx.fillRect(0, 408, canvas.width, 118);
-  for (let x = -20; x < canvas.width; x += 70) {
-    ctx.strokeStyle = "rgba(242,228,198,0.10)";
-    ctx.beginPath();
-    ctx.moveTo(x, 455 + Math.sin(x) * 8);
-    ctx.quadraticCurveTo(x + 35, 430, x + 70, 455);
-    ctx.stroke();
-  }
-  drawBridgeRail();
-  drawPavilion(38, 220, 190, 104, "rgba(16,14,13,0.72)");
-  drawPavilion(880, 230, 210, 110, "rgba(16,14,13,0.72)");
-  drawLantern(128, 314, 0.88);
-  drawLantern(964, 326, 0.94);
-  drawWillow(315, 295, 1);
-  drawStonePath();
-}
-
-function drawTombScene() {
-  drawTombGate();
-  ctx.fillStyle = "rgba(217,164,65,0.08)";
-  for (let x = 120; x < canvas.width; x += 210) {
-    ctx.fillRect(x, 150, 34, 370);
-    ctx.fillRect(x - 20, 132, 74, 18);
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.fillRect(x + 8, 170, 18, 330);
-    ctx.fillStyle = "rgba(217,164,65,0.08)";
-  }
-  ctx.strokeStyle = "rgba(217,164,65,0.14)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(560, 335, 190, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(560, 335, 126, 0, Math.PI * 2);
-  ctx.stroke();
-  drawRuneCircle(560, 335, 156);
-  drawLantern(186, 514, 0.7);
-  drawLantern(936, 514, 0.7);
-  drawStonePath();
-}
-
-function drawStonePath() {
-  ctx.fillStyle = "rgba(242,228,198,0.035)";
-  for (let y = 120; y < 620; y += 72) {
-    for (let x = 24; x < 1120; x += 118) {
-      ctx.fillRect(x + ((y / 72) % 2) * 38, y, 84, 28);
+function createPieces() {
+  const pickedBundles = bundles.filter((bundle) => selected.has(bundle.id));
+  const pieces = [];
+  pickedBundles.forEach((bundle) => {
+    for (let i = 0; i < bundle.pieces; i += 1) {
+      pieces.push({
+        id: `${bundle.id}-${i}`,
+        bundleId: bundle.id,
+        colorId: bundle.colors[i % bundle.colors.length],
+        revealed: false,
+        done: false,
+      });
     }
-  }
+  });
+  return pieces.sort(() => Math.random() - 0.5);
 }
 
-function drawPavilion(x, y, w, h, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x + 18, y + 36, w - 36, h);
-  ctx.fillStyle = "rgba(217,164,65,0.12)";
-  for (let wx = x + 44; wx < x + w - 46; wx += 48) {
-    ctx.fillRect(wx, y + 66, 24, 38);
-  }
-  ctx.beginPath();
-  ctx.moveTo(x, y + 42);
-  ctx.lineTo(x + w * 0.5, y);
-  ctx.lineTo(x + w, y + 42);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "rgba(217,164,65,0.16)";
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(242,228,198,0.12)";
-  ctx.beginPath();
-  ctx.moveTo(x + 32, y + 44);
-  ctx.lineTo(x + w - 32, y + 44);
-  ctx.stroke();
+function clearWorkbench() {
+  workbench.querySelectorAll(".mixed-tangle, .yarn-piece, .thread-line").forEach((item) => item.remove());
+  tangleEl = null;
+  threadSvg = null;
 }
 
-function drawLantern(x, y, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.strokeStyle = "rgba(217,164,65,0.32)";
-  ctx.beginPath();
-  ctx.moveTo(0, -70);
-  ctx.lineTo(0, -16);
-  ctx.stroke();
-  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 48);
-  glow.addColorStop(0, "rgba(217,164,65,0.48)");
-  glow.addColorStop(1, "rgba(159,46,36,0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, 48, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#b43b35";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 12, 18, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(242,228,198,0.34)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-10, -5);
-  ctx.lineTo(10, -5);
-  ctx.moveTo(-10, 5);
-  ctx.lineTo(10, 5);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(217,164,65,0.55)";
-  ctx.beginPath();
-  ctx.moveTo(0, 17);
-  ctx.lineTo(0, 32);
-  ctx.moveTo(-5, 22);
-  ctx.lineTo(5, 22);
-  ctx.stroke();
-  ctx.restore();
+function resetPosts() {
+  colorTotals = new Map();
+  colorDone = new Map();
+  activePieces.forEach((piece) => {
+    colorTotals.set(piece.colorId, (colorTotals.get(piece.colorId) || 0) + 1);
+    colorDone.set(piece.colorId, 0);
+  });
+  binsEl.querySelectorAll(".bin").forEach((post) => {
+    post.classList.remove("target", "wrong-hover", "auto-winding", "complete");
+    post.style.setProperty("--fill", "0");
+    post.style.setProperty("--wind", "0");
+    post.style.setProperty("--spin", "0deg");
+    setPostAmount(post, 0);
+    post.querySelector("small").textContent = "0";
+  });
 }
 
-function drawHouseRow(x, y, count, scale) {
-  for (let i = 0; i < count; i++) {
-    const w = (92 + i * 10) * scale;
-    const h = (72 + (i % 2) * 22) * scale;
-    const px = x + i * w * 0.82;
-    drawPavilion(px, y + (i % 2) * 18, w, h, "rgba(13,11,10,0.48)");
-  }
+function buildTangle() {
+  const rect = workbench.getBoundingClientRect();
+  const usedColors = [...new Set(activePieces.map((piece) => piece.colorId))].map((id) => getColor(id));
+  const gradient = usedColors.map((color) => color.hex).join(", ");
+  tangleEl = document.createElement("div");
+  tangleEl.className = "mixed-tangle realistic";
+  tangleEl.style.setProperty("--tangle", gradient);
+  tangleEl.style.setProperty("--tangle-scale", "1");
+  tangleEl.style.left = `${rect.width / 2}px`;
+  tangleEl.style.top = `${rect.height * 0.43}px`;
+  tangleEl.innerHTML = Array.from({ length: 18 }, (_, index) => `<span style="--inset:${18 + index}px; --rot:${index * 31}deg"></span>`).join("");
+  workbench.appendChild(tangleEl);
+
+  threadSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  threadSvg.classList.add("thread-line");
+  threadSvg.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
+  threadSvg.setAttribute("preserveAspectRatio", "none");
+  workbench.appendChild(threadSvg);
 }
 
-function drawTree(x, y, scale) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.strokeStyle = "rgba(38,24,18,0.72)";
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.moveTo(0, 120);
-  ctx.bezierCurveTo(-10, 70, 18, 42, 0, 0);
-  ctx.stroke();
-  ctx.fillStyle = "rgba(34,61,48,0.42)";
-  for (const leaf of [[-25, 12, 42], [12, -8, 48], [38, 24, 38], [-8, 42, 50]]) {
-    ctx.beginPath();
-    ctx.arc(leaf[0], leaf[1], leaf[2], 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+function buildHiddenEnds() {
+  const rect = workbench.getBoundingClientRect();
+  const center = tangleCenter();
+  activePieces.forEach((piece, index) => {
+    const color = getColor(piece.colorId);
+    const angle = (index / activePieces.length) * Math.PI * 2 + (index % 5) * 0.37;
+    const radius = 86 + (index % 4) * 10;
+    piece.hotX = center.x + Math.cos(angle) * radius;
+    piece.hotY = center.y + Math.sin(angle) * radius;
+    piece.startX = center.x + Math.cos(angle) * 68;
+    piece.startY = center.y + Math.sin(angle) * 68;
+
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "yarn-piece yarn-end hidden-end";
+    el.dataset.id = piece.id;
+    el.dataset.color = piece.colorId;
+    el.style.setProperty("--yarn", color.hex);
+    el.style.setProperty("--yarn-soft", color.soft);
+    el.style.setProperty("--turn", `${angle * (180 / Math.PI)}deg`);
+    el.innerHTML = "<span></span><i></i><b></b>";
+    el.style.left = `${clamp(piece.hotX - 30, 14, rect.width - 72)}px`;
+    el.style.top = `${clamp(piece.hotY - 18, 14, rect.height - 54)}px`;
+    el.addEventListener("pointerdown", startDrag);
+    workbench.appendChild(el);
+  });
 }
 
-function drawWillow(x, y, scale) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  drawTree(0, 0, 0.85);
-  ctx.strokeStyle = "rgba(98,140,104,0.32)";
-  ctx.lineWidth = 2;
-  for (let i = -5; i <= 5; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * 11, -6);
-    ctx.bezierCurveTo(i * 14, 35, i * 4, 82, i * 10, 124);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawBridgeRail() {
-  ctx.strokeStyle = "rgba(217,164,65,0.20)";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(80, 366);
-  ctx.quadraticCurveTo(560, 322, 1040, 366);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  for (let x = 110; x < 1040; x += 70) {
-    ctx.beginPath();
-    ctx.moveTo(x, 354 + Math.sin(x * 0.02) * 8);
-    ctx.lineTo(x, 402);
-    ctx.stroke();
-  }
-}
-
-function drawTombGate() {
-  ctx.fillStyle = "rgba(5,5,7,0.52)";
-  ctx.fillRect(420, 100, 280, 300);
-  ctx.beginPath();
-  ctx.moveTo(388, 116);
-  ctx.lineTo(560, 40);
-  ctx.lineTo(732, 116);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "rgba(217,164,65,0.18)";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(456, 154, 208, 230);
-}
-
-function drawRuneCircle(x, y, r) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(game ? game.t * 0.08 : 0);
-  ctx.strokeStyle = "rgba(217,164,65,0.22)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate(Math.PI / 6);
-    ctx.beginPath();
-    ctx.moveTo(r - 18, 0);
-    ctx.lineTo(r + 18, 0);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawObjects() {
-  for (const obj of game.chapter.objects || []) {
-    if (obj.type === "hostage") {
-      drawMiniFigure(obj.x, obj.y, 1, obj.done ? "#62c7a0" : "#d9a441", "#2b1c17", 0, "hostage");
-      drawLabel(obj.done ? "已救" : "阿照 F", obj.x, obj.y - 34);
+function searchForEnds(event) {
+  if (!activePieces.length || dragging || autoWinding) return;
+  const rect = workbench.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  let found = false;
+  activePieces.forEach((piece) => {
+    if (piece.done || piece.revealed) return;
+    if (Math.hypot(piece.hotX - x, piece.hotY - y) < 44) {
+      revealEnd(piece);
+      found = true;
     }
-    if (obj.type === "ward" && !obj.done) {
-      drawWard(obj);
-      drawBar(obj.x - 30, obj.y - 48, 60, 6, obj.hp / 60, "#d9a441");
-    }
-  }
+  });
+  if (found) statusText.textContent = "摸到一个线头了，把它慢慢牵到同色绕线柱。";
 }
 
-function drawPickups() {
-  for (const pick of game.chapter.pickups || []) {
-    if (pick.taken) continue;
-    const glow = ctx.createRadialGradient(pick.x, pick.y, 2, pick.x, pick.y, 34);
-    glow.addColorStop(0, "rgba(217,164,65,0.32)");
-    glow.addColorStop(1, "rgba(217,164,65,0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(pick.x, pick.y, 34, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#d9a441";
-    ctx.beginPath();
-    ctx.moveTo(pick.x, pick.y - 14);
-    ctx.lineTo(pick.x + 14, pick.y);
-    ctx.lineTo(pick.x, pick.y + 14);
-    ctx.lineTo(pick.x - 14, pick.y);
-    ctx.closePath();
-    ctx.fill();
-  }
+function revealEnd(piece) {
+  piece.revealed = true;
+  const el = workbench.querySelector(`[data-id="${piece.id}"]`);
+  if (!el) return;
+  el.classList.remove("hidden-end");
+  el.classList.add("revealed");
 }
 
-function drawHazards() {
-  for (const h of game.chapter.hazards || []) {
-    ctx.fillStyle = h.active ? "rgba(240,92,79,0.55)" : "rgba(240,92,79,0.12)";
-    ctx.fillRect(h.x, h.y, h.w, h.h);
-    ctx.strokeStyle = "rgba(242,228,198,0.2)";
-    ctx.strokeRect(h.x, h.y, h.w, h.h);
-  }
+function startDrag(event) {
+  if (autoWinding) return;
+  const target = event.currentTarget;
+  const model = activePieces.find((piece) => piece.id === target.dataset.id);
+  if (!model?.revealed || model.done) return;
+  const rect = target.getBoundingClientRect();
+  const benchRect = workbench.getBoundingClientRect();
+  dragging = {
+    el: target,
+    offsetX: event.clientX - rect.left,
+    offsetY: event.clientY - rect.top,
+    originX: rect.left - benchRect.left,
+    originY: rect.top - benchRect.top,
+    path: makeThreadPath(target),
+  };
+  target.setPointerCapture(event.pointerId);
+  target.classList.add("dragging", "drawn-out");
+  updateThreadPath(event.clientX, event.clientY);
 }
 
-function drawProjectiles() {
-  ctx.fillStyle = "#f0b35a";
-  for (const b of game.projectiles) {
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawEnemies() {
-  for (const e of game.enemies) {
-    const angle = Math.atan2(game.player.y - e.y, game.player.x - e.x);
-    ctx.save();
-    if (e.hitFlash > 0) {
-      ctx.shadowColor = "#ffffff";
-      ctx.shadowBlur = 18;
-    }
-    if (e.kind === "boss") {
-      drawBoss(e, angle);
-    } else {
-      drawMiniFigure(e.x, e.y, e.kind === "bomber" ? 1.05 : 1, e.color, "#19110f", angle, e.kind);
-    }
-    ctx.restore();
-    if (e.hitFlash > 0) {
-      ctx.globalAlpha = Math.min(1, e.hitFlash * 6);
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(e.x, e.y - 5, e.r * 1.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-    drawBar(e.x - e.r, e.y - e.r - 13, e.r * 2, 5, e.hp / e.maxHp, "#f05c4f");
-    if (e.kind === "bomber" && e.wind > 0) {
-      ctx.strokeStyle = "rgba(217,164,65,0.75)";
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, 82, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-}
-
-function drawPlayer() {
-  const p = game.player;
-  drawHeroSilhouette(p.x, p.y, 1, 0, p.inv > 0);
-  drawBar(p.x - 24, p.y - 48, 48, 6, p.hp / p.maxHp, "#62c7a0");
-}
-
-function drawHeroSilhouette(x, y, scale, facing, inv = false) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(facing);
-  ctx.scale(scale, scale);
-  ctx.globalAlpha = inv ? 0.95 : 1;
-
-  ctx.fillStyle = "rgba(0,0,0,0.28)";
-  ctx.beginPath();
-  ctx.ellipse(0, 23, 26, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = inv ? "#ffffff" : "#f2e4c6";
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  ctx.beginPath();
-  ctx.arc(0, -27, 8, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, -18);
-  ctx.lineTo(0, 10);
-  ctx.stroke();
-
-  ctx.strokeStyle = inv ? "#ffffff" : "#62c7a0";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(-16, -4);
-  ctx.lineTo(0, -10);
-  ctx.lineTo(17, -2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, 10);
-  ctx.lineTo(-15, 29);
-  ctx.moveTo(0, 10);
-  ctx.lineTo(17, 29);
-  ctx.stroke();
-
-  ctx.fillStyle = inv ? "rgba(255,255,255,0.32)" : "rgba(98,199,160,0.22)";
-  ctx.beginPath();
-  ctx.moveTo(-17, -13);
-  ctx.lineTo(16, -11);
-  ctx.lineTo(20, 16);
-  ctx.lineTo(-20, 17);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = inv ? "#ffffff" : "#d9a441";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-8, -38);
-  ctx.lineTo(8, -38);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#f2e4c6";
-  ctx.lineWidth = 4.5;
-  ctx.beginPath();
-  ctx.moveTo(14, -4);
-  ctx.lineTo(47, -9);
-  ctx.stroke();
-  ctx.strokeStyle = "#62c7a0";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(20, -8);
-  ctx.lineTo(49, -13);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawAfterImages() {
-  for (const img of game.afterImages) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, img.life * 2.8);
-    ctx.shadowColor = "#62c7a0";
-    ctx.shadowBlur = 18;
-    drawHeroSilhouette(img.x, img.y, 1, 0, true);
-    ctx.restore();
-  }
-}
-
-function drawMiniFigure(x, y, scale, robe, trim, facing, kind) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(facing);
-  ctx.scale(scale, scale);
-
-  ctx.fillStyle = "rgba(0,0,0,0.24)";
-  ctx.beginPath();
-  ctx.ellipse(0, 21, 20, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = trim;
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.arc(0, -24, 7, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, -16);
-  ctx.lineTo(0, 9);
-  ctx.stroke();
-
-  ctx.strokeStyle = robe;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(-14, -3);
-  ctx.lineTo(0, -8);
-  ctx.lineTo(14, -3);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, 9);
-  ctx.lineTo(-12, 26);
-  ctx.moveTo(0, 9);
-  ctx.lineTo(14, 26);
-  ctx.stroke();
-
-  ctx.fillStyle = `${robe}55`;
-  ctx.beginPath();
-  ctx.moveTo(-14, -12);
-  ctx.lineTo(14, -11);
-  ctx.lineTo(17, 13);
-  ctx.lineTo(-17, 13);
-  ctx.closePath();
-  ctx.fill();
-
-  if (kind === "archer") {
-    ctx.strokeStyle = "#d9a441";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(12, 0, 15, -1.2, 1.2);
-    ctx.stroke();
-  } else if (kind === "bomber") {
-    ctx.fillStyle = "rgba(217,164,65,0.32)";
-    ctx.beginPath();
-    ctx.arc(10, 3, 10, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.strokeStyle = "#f2e4c6";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(3, -3);
-    ctx.lineTo(26, -5);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawBoss(e, facing) {
-  ctx.save();
-  ctx.translate(e.x, e.y);
-  ctx.rotate(facing);
-
-  ctx.fillStyle = "rgba(0,0,0,0.32)";
-  ctx.beginPath();
-  ctx.ellipse(0, 35, 42, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = "#111417";
-  ctx.lineWidth = 8;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.arc(0, -38, 13, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, -24);
-  ctx.lineTo(0, 18);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#6d7786";
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(-25, -5);
-  ctx.lineTo(0, -16);
-  ctx.lineTo(24, -4);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0, 18);
-  ctx.lineTo(-20, 42);
-  ctx.moveTo(0, 18);
-  ctx.lineTo(22, 42);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(109,119,134,0.55)";
-  ctx.beginPath();
-  ctx.moveTo(-30, 27);
-  ctx.lineTo(-20, -24);
-  ctx.lineTo(22, -23);
-  ctx.lineTo(33, 27);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "#d9a441";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.strokeStyle = "#9f2e24";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(18, -5);
-  ctx.lineTo(60, -12);
-  ctx.stroke();
-  ctx.strokeStyle = "#f2e4c6";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(21, -10);
-  ctx.lineTo(63, -16);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawWard(obj) {
-  const glow = ctx.createRadialGradient(obj.x, obj.y, 3, obj.x, obj.y, 58);
-  glow.addColorStop(0, "rgba(217,164,65,0.28)");
-  glow.addColorStop(1, "rgba(217,164,65,0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(obj.x, obj.y, 58, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#3b211d";
-  ctx.strokeStyle = "#d9a441";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(obj.x, obj.y - 44);
-  ctx.lineTo(obj.x + 26, obj.y - 18);
-  ctx.lineTo(obj.x + 18, obj.y + 36);
-  ctx.lineTo(obj.x - 18, obj.y + 36);
-  ctx.lineTo(obj.x - 26, obj.y - 18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(242,228,198,0.42)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(obj.x, obj.y - 30);
-  ctx.lineTo(obj.x, obj.y + 24);
-  ctx.moveTo(obj.x - 14, obj.y - 7);
-  ctx.lineTo(obj.x + 14, obj.y - 7);
-  ctx.stroke();
-}
-
-function drawEffects() {
-  for (const s of game.slashes) {
-    const alpha = Math.max(0, s.t / (s.maxT || 0.16));
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.shadowColor = s.color || "#f2e4c6";
-    ctx.shadowBlur = 18;
-    if (s.ring) {
-      ctx.strokeStyle = s.color || "#d9a441";
-      ctx.lineWidth = s.width || 5;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(242,228,198,0.42)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r * 0.72, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      const grad = ctx.createRadialGradient(s.x, s.y, 8, s.x, s.y, s.r + 18);
-      grad.addColorStop(0, "rgba(255,255,255,0)");
-      grad.addColorStop(0.62, s.color || "rgba(242,228,198,0.92)");
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = s.width || 5;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, s.a - 0.62, s.a + 0.62);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.72)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r + 6, s.a - 0.42, s.a + 0.42);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  for (const p of game.particles) {
-    ctx.globalAlpha = Math.max(0, p.life * 2);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x, p.y, 3, 3);
-  }
-  ctx.globalAlpha = 1;
-  ctx.font = "700 18px Microsoft YaHei";
-  ctx.textAlign = "center";
-  for (const d of game.damageTexts) {
-    ctx.globalAlpha = Math.max(0, d.life * 2);
-    ctx.fillStyle = d.color;
-    ctx.fillText(d.text, d.x, d.y);
-  }
-  ctx.globalAlpha = 1;
-}
-
-function drawWeather() {
-  if (!game?.weather) return;
-  ctx.save();
-  for (const mote of game.weather) {
-    if (mote.rain) {
-      ctx.strokeStyle = mote.color;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(mote.x, mote.y);
-      ctx.lineTo(mote.x - mote.size * 0.45, mote.y + mote.size);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = mote.color;
-      ctx.beginPath();
-      ctx.ellipse(mote.x, mote.y, mote.size * 1.8, mote.size, -0.7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-}
-
-function drawGameHud() {
-  const p = game.player;
-  drawBar(24, 24, 240, 15, p.hp / p.maxHp, "#62c7a0");
-  ctx.fillStyle = "#f2e4c6";
-  ctx.font = "700 15px Microsoft YaHei";
-  ctx.textAlign = "left";
-  ctx.fillText(`气血 ${Math.round(p.hp)} / ${p.maxHp}`, 28, 56);
-  ctx.fillText(`用时 ${game.t.toFixed(1)}  受击 ${p.hits}  术法 ${p.skills}`, 28, 82);
-  drawCooldown("Space", p.dashCd, 3, 820, 580);
-  drawCooldown("Q", p.qCd, 6 * playerStats().artCooldown, 910, 580);
-  drawCooldown("E", p.eCd, 10 * playerStats().artCooldown, 1000, 580);
-}
-
-function drawCooldown(label, cd, max, x, y) {
-  ctx.fillStyle = "rgba(0,0,0,0.36)";
-  ctx.fillRect(x, y, 70, 42);
-  ctx.strokeStyle = "rgba(217,164,65,0.55)";
-  ctx.strokeRect(x, y, 70, 42);
-  ctx.fillStyle = cd > 0 ? "#f05c4f" : "#f2e4c6";
-  ctx.font = "700 15px Microsoft YaHei";
-  ctx.textAlign = "center";
-  ctx.fillText(label, x + 35, y + 17);
-  ctx.fillText(cd > 0 ? cd.toFixed(1) : "就绪", x + 35, y + 34);
-  if (cd > 0) {
-    ctx.fillStyle = "rgba(240,92,79,0.28)";
-    ctx.fillRect(x, y + 39, 70 * (cd / max), 3);
-  }
-}
-
-function drawBar(x, y, w, h, value, color) {
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, Math.max(0, Math.min(1, value)) * w, h);
-}
-
-function drawLabel(text, x, y) {
-  ctx.font = "700 15px Microsoft YaHei";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f2e4c6";
-  ctx.fillText(text, x, y);
-}
-
-function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function angleDiff(a, b) {
-  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
-}
-
-canvas.addEventListener("mousemove", event => {
-  const rect = canvas.getBoundingClientRect();
-  input.mouse.x = (event.clientX - rect.left) * (canvas.width / rect.width);
-  input.mouse.y = (event.clientY - rect.top) * (canvas.height / rect.height);
+window.addEventListener("pointermove", (event) => {
+  if (!dragging) return;
+  const benchRect = workbench.getBoundingClientRect();
+  const x = event.clientX - benchRect.left - dragging.offsetX;
+  const y = event.clientY - benchRect.top - dragging.offsetY;
+  dragging.el.style.left = `${clamp(x, 0, benchRect.width - dragging.el.offsetWidth)}px`;
+  dragging.el.style.top = `${clamp(y, 0, benchRect.height - dragging.el.offsetHeight)}px`;
+  updateThreadPath(event.clientX, event.clientY);
+  highlightPost(event.clientX, event.clientY, dragging.el.dataset.color);
 });
 
-canvas.addEventListener("mousedown", () => {
-  if (mode === "game") input.attackQueued = true;
+window.addEventListener("pointerup", (event) => {
+  if (!dragging) return;
+  const end = dragging.el;
+  end.classList.remove("dragging");
+  const post = getPostAt(event.clientX, event.clientY);
+  binsEl.querySelectorAll(".bin").forEach((item) => item.classList.remove("target", "wrong-hover"));
+  if (post && post.dataset.color === end.dataset.color) attachToPost(end, post);
+  else returnEnd(end);
+  dragging = null;
 });
 
-window.addEventListener("keydown", event => {
-  input.keys.add(event.code);
-  if (event.code === "Space") {
-    event.preventDefault();
-    dash();
+function attachToPost(end, post) {
+  end.classList.add("attached");
+  end.hidden = true;
+  post.classList.add("auto-winding");
+  autoWinding = {
+    end,
+    post,
+    path: dragging.path,
+    startTime: performance.now(),
+    duration: 820 + selected.size * 120,
+  };
+  if (dragging.path) dragging.path.classList.add("attached");
+  statusText.textContent = "绕线柱开始收线了，毛线会自动绕紧。";
+  requestAnimationFrame(stepAutoWind);
+}
+
+function stepAutoWind(now) {
+  if (!autoWinding) return;
+  const progress = clamp((now - autoWinding.startTime) / autoWinding.duration, 0, 1);
+  const colorId = autoWinding.post.dataset.color;
+  const base = (colorDone.get(colorId) || 0) / (colorTotals.get(colorId) || 1);
+  const amount = base + progress / (colorTotals.get(colorId) || 1);
+  autoWinding.post.style.setProperty("--wind", progress.toFixed(3));
+  autoWinding.post.style.setProperty("--spin", `${Math.round(progress * 720)}deg`);
+  setPostAmount(autoWinding.post, amount);
+  drawAutoThread(autoWinding, progress);
+  if (progress < 1) requestAnimationFrame(stepAutoWind);
+  else {
+    finishEnd(autoWinding);
+    autoWinding = null;
   }
-  if (event.code === "KeyQ" && mode === "game") skillQ();
-  if (event.code === "KeyE" && mode === "game") skillE();
-  if (event.code === "KeyF") interact();
-});
+}
 
-window.addEventListener("keyup", event => input.keys.delete(event.code));
+function finishEnd(task) {
+  const model = activePieces.find((piece) => piece.id === task.end.dataset.id);
+  if (model) model.done = true;
+  task.end.remove();
+  task.path?.remove();
+  task.post.classList.remove("auto-winding");
+  task.post.classList.add("complete");
+  task.post.style.setProperty("--wind", "0");
+  const done = (colorDone.get(task.post.dataset.color) || 0) + 1;
+  const total = colorTotals.get(task.post.dataset.color) || 1;
+  colorDone.set(task.post.dataset.color, done);
+  task.post.style.setProperty("--fill", (done / total).toFixed(3));
+  setPostAmount(task.post, done / total);
+  task.post.querySelector("small").textContent = String(done);
+  woundCount += 1;
+  shrinkTangle();
+  updateProgress();
+  window.setTimeout(() => task.post.classList.remove("complete"), 320);
+  if (woundCount === activePieces.length) finishRound();
+}
 
-ui.nextLine.addEventListener("click", nextDialogue);
-ui.enterChapters.addEventListener("click", () => {
-  ui.introScreen.classList.add("hidden");
-  ui.chapterScreen.classList.remove("hidden");
-  ui.objective.textContent = "选择章回开始";
-});
-ui.retryBtn.addEventListener("click", () => startChapter(activeChapter));
-ui.nextLevelBtn.addEventListener("click", () => startChapter(Math.min(activeChapter + 1, chapters.length - 1)));
-ui.upgradeBtn.addEventListener("click", () => {
-  renderUpgrades();
-  showOnly("upgrade");
-});
-ui.backToChapters.addEventListener("click", () => {
-  renderChapters();
-  mode = "menu";
-  showOnly("menu");
-  ui.objective.textContent = "选择章回开始";
-});
+function returnEnd(end) {
+  end.classList.add("wrong");
+  end.style.left = `${dragging.originX}px`;
+  end.style.top = `${dragging.originY}px`;
+  end.classList.remove("drawn-out");
+  dragging.path?.remove();
+  statusText.textContent = "颜色不对，线头缩回毛线团边缘了。";
+  window.setTimeout(() => end.classList.remove("wrong"), 240);
+}
 
-renderChapters();
-showOnly("menu");
-requestAnimationFrame(loop);
+function makeThreadPath(end) {
+  if (!threadSvg) return null;
+  const color = getColor(end.dataset.color);
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.dataset.id = `thread-${end.dataset.id}`;
+  path.setAttribute("stroke", color.hex);
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke-width", "9");
+  path.setAttribute("stroke-linecap", "round");
+  path.classList.add("thread-path");
+  threadSvg.appendChild(path);
+  return path;
+}
+
+function updateThreadPath(clientX, clientY) {
+  if (!dragging?.path) return;
+  const benchRect = workbench.getBoundingClientRect();
+  const piece = activePieces.find((item) => item.id === dragging.el.dataset.id);
+  setThreadCurve(dragging.path, piece?.startX || dragging.originX, piece?.startY || dragging.originY, clientX - benchRect.left, clientY - benchRect.top, 0.16);
+}
+
+function drawAutoThread(task, progress) {
+  if (!task.path) return;
+  const benchRect = workbench.getBoundingClientRect();
+  const postRect = task.post.getBoundingClientRect();
+  const piece = activePieces.find((item) => item.id === task.end.dataset.id);
+  const x2 = postRect.left - benchRect.left + postRect.width / 2;
+  const y2 = postRect.top - benchRect.top + postRect.height * (0.5 - progress * 0.18);
+  setThreadCurve(task.path, piece?.startX || 0, piece?.startY || 0, x2, y2, 0.1);
+  task.path.style.opacity = String(1 - progress * 0.72);
+}
+
+function setThreadCurve(path, x1, y1, x2, y2, bendRatio) {
+  const bend = Math.max(30, Math.hypot(x2 - x1, y2 - y1) * bendRatio);
+  path.setAttribute("d", `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${(y1 + y2) / 2 - bend} ${x2} ${y2}`);
+}
+
+function shrinkTangle() {
+  if (!tangleEl) return;
+  const remaining = activePieces.length - woundCount;
+  const scale = clamp(0.58 + (remaining / Math.max(1, activePieces.length)) * 0.42, 0.58, 1);
+  tangleEl.style.setProperty("--tangle-scale", scale.toFixed(3));
+}
+
+function updateProgress() {
+  const total = Math.max(1, activePieces.length);
+  meterFill.style.width = `${Math.round((woundCount / total) * 100)}%`;
+  if (!activePieces.length) statusText.textContent = "先从货架上选择想整理的毛线团。";
+  else if (!autoWinding) statusText.textContent = `已绕紧 ${woundCount}/${activePieces.length} 个线头。`;
+}
+
+function finishRound() {
+  if (roundRewardClaimed) return;
+  roundRewardClaimed = true;
+  const reward = currentRoundReward();
+  player.coins += reward;
+  colorDone.forEach((amount, colorId) => {
+    player.inventory[colorId] = (player.inventory[colorId] || 0) + amount;
+  });
+  savePlayer();
+  renderProgression();
+  statusText.textContent = `整团毛线都绕好了，获得 ${reward} 枚毛线币，材料已放入库存。`;
+  tipText.textContent = "可以用库存完成宠物订单，也可以补新货继续整理。";
+  nextRoundButton.hidden = false;
+  startButton.disabled = true;
+}
+
+function resetRound() {
+  selected.clear();
+  activePieces = [];
+  woundCount = 0;
+  dragging = null;
+  autoWinding = null;
+  roundRewardClaimed = false;
+  round += 1;
+  emptyState.hidden = false;
+  nextRoundButton.hidden = true;
+  clearWorkbench();
+  resetPosts();
+  updateShelfSelection();
+  updateSummary();
+  updateProgress();
+  statusText.textContent = `第 ${round} 篮新货到了，重新挑几团吧。`;
+  tipText.textContent = "小提示：沿着毛线团边缘摸索，找到隐藏线头后牵到同色绕线柱。";
+}
+
+function clearSelection() {
+  if (activePieces.length) return;
+  selected.clear();
+  updateShelfSelection();
+  updateSummary();
+  statusText.textContent = "选择已清空，可以重新挑。";
+}
+
+function highlightPost(x, y, colorId) {
+  binsEl.querySelectorAll(".bin").forEach((post) => {
+    const isTarget = post === getPostAt(x, y);
+    post.classList.toggle("target", isTarget && post.dataset.color === colorId);
+    post.classList.toggle("wrong-hover", isTarget && post.dataset.color !== colorId);
+  });
+}
+
+function getPostAt(x, y) {
+  return [...binsEl.querySelectorAll(".bin")].find((post) => {
+    const rect = post.getBoundingClientRect();
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  });
+}
+
+function tangleCenter() {
+  const rect = workbench.getBoundingClientRect();
+  const tangleRect = tangleEl.getBoundingClientRect();
+  return { x: tangleRect.left - rect.left + tangleRect.width / 2, y: tangleRect.top - rect.top + tangleRect.height / 2 };
+}
+
+function getColor(id) {
+  return colors.find((color) => color.id === id) || colors[0];
+}
+
+function setPostAmount(post, amount) {
+  const clamped = clamp(amount, 0, 1);
+  post.style.setProperty("--post-width", `${30 + clamped * 62}px`);
+  post.style.setProperty("--post-height", `${46 + clamped * 52}px`);
+  post.style.setProperty("--post-opacity", String(0.26 + clamped * 0.74));
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+startButton.addEventListener("click", startSorting);
+clearButton.addEventListener("click", clearSelection);
+nextRoundButton.addEventListener("click", resetRound);
+refreshOrdersButton.addEventListener("click", refreshOrders);
+init();
 
 </script>
-</body>
+  </body>
 </html>
